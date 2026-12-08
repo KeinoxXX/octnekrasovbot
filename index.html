@@ -1,0 +1,1939 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Политех.Пульс (PolyTrack) — Интерактивная презентация проекта СПбПУ</title>
+  <link rel="stylesheet" href="./assets/fonts/fonts.css" />
+  <style>
+    /* ==========================================================================
+       1. STAGE MECHANICS (Fixed 1920x1080 16:9 Scaled Stage)
+       ========================================================================== */
+    :root {
+      --paper: #FAF9F5;
+      --paper-warm: #F3F2EC;
+      --surface: #FFFFFF;
+      --ink: #111714;
+      --ink-secondary: #3E4A43;
+      --ink-muted: #55625B;
+      --rule: #DCE0DA;
+      --rule-strong: #BFC7C0;
+
+      --poly-green: #165B33;
+      --poly-green-ink: #0E3F22;
+      --poly-green-tint: #E7F2EB;
+
+      --sig-ok: #157F3D;
+      --sig-ok-bg: #E7F5EC;
+      --sig-warn: #A95007;
+      --sig-warn-bg: #FDF2DF;
+      --sig-crit: #B91C1C;
+      --sig-crit-bg: #FCEAEA;
+
+      --stage-bg: #E9EAE4;
+      --slide-bg: #FAF9F5;
+
+      --font-serif: 'Literata', Georgia, serif;
+      --font-sans: 'Golos Text', sans-serif;
+      --font-mono: 'JetBrains Mono', monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    ::selection {
+      background: var(--poly-green-tint);
+      color: var(--poly-green-ink);
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      overflow: hidden;
+      background: var(--stage-bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+      font-feature-settings: "kern" 1;
+    }
+
+    .deck-viewport {
+      position: fixed;
+      inset: 0;
+      overflow: hidden;
+      background: var(--stage-bg);
+    }
+
+    .deck-stage {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 1920px;
+      height: 1080px;
+      overflow: hidden;
+      transform-origin: 0 0;
+      background: var(--slide-bg);
+      box-shadow: 0 24px 64px rgba(17, 23, 20, 0.08);
+    }
+
+    /* ==========================================================================
+       2. SLIDE CHOREOGRAPHY & EDITORIAL TRANSITIONS
+       ========================================================================== */
+    .slide {
+      position: absolute !important;
+      inset: 0;
+      width: 1920px;
+      height: 1080px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      padding: 48px 88px 84px;
+      background: var(--slide-bg);
+      visibility: hidden;
+      opacity: 0;
+      pointer-events: none;
+      transform: translate3d(34px, 0, 0);
+      transition:
+        opacity 520ms cubic-bezier(0.22, 1, 0.36, 1),
+        transform 580ms cubic-bezier(0.22, 1, 0.36, 1),
+        visibility 0s linear 580ms;
+    }
+
+    .slide.prev-exit {
+      transform: translate3d(-34px, 0, 0);
+    }
+
+    .slide.active {
+      visibility: visible;
+      opacity: 1;
+      pointer-events: auto;
+      z-index: 2;
+      transform: translate3d(0, 0, 0);
+      transition:
+        opacity 520ms cubic-bezier(0.22, 1, 0.36, 1),
+        transform 580ms cubic-bezier(0.22, 1, 0.36, 1),
+        visibility 0s linear 0s;
+    }
+
+    .slide .stagger {
+      opacity: 0;
+      transform: translate3d(0, 14px, 0);
+      transition:
+        opacity 540ms cubic-bezier(0.22, 1, 0.36, 1),
+        transform 540ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .slide.active .stagger {
+      opacity: 1;
+      transform: translate3d(0, 0, 0);
+    }
+    .slide.active .stagger.d1 { transition-delay: 70ms; }
+    .slide.active .stagger.d2 { transition-delay: 150ms; }
+    .slide.active .stagger.d3 { transition-delay: 230ms; }
+
+    /* SVG Pulse line draw animation on Cover & Architecture */
+    .pulse-trace {
+      stroke-dasharray: 1200;
+      stroke-dashoffset: 1200;
+      transition: stroke-dashoffset 1400ms cubic-bezier(0.22, 1, 0.36, 1) 180ms;
+    }
+    .slide.active .pulse-trace {
+      stroke-dashoffset: 0;
+    }
+
+    @keyframes flowPacket {
+      0% { stroke-dashoffset: 48; }
+      100% { stroke-dashoffset: 0; }
+    }
+    .arch-flow-line {
+      stroke-dasharray: 6 6;
+      animation: flowPacket 1.6s linear infinite;
+    }
+
+    /* ==========================================================================
+       3. JOURNAL GRID, TYPOGRAPHY & SURFACE TOKENS
+       ========================================================================== */
+    .running-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 18px;
+      border-bottom: 1px solid var(--rule);
+      font-size: 14px;
+      color: var(--ink-muted);
+      flex-shrink: 0;
+    }
+
+    .running-head-brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      color: var(--ink);
+      font-weight: 600;
+      letter-spacing: -0.01em;
+    }
+
+    .brand-mark {
+      width: 24px;
+      height: 24px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--poly-green);
+      color: #FFFFFF;
+      border-radius: 5px;
+    }
+
+    .mono {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .tabular {
+      font-variant-numeric: tabular-nums;
+    }
+
+    .slide-heading-row {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      align-items: end;
+      gap: 48px;
+      padding: 28px 0 26px;
+      border-bottom: 1px solid var(--rule);
+      flex-shrink: 0;
+    }
+
+    .slide-title {
+      margin: 0;
+      font-family: var(--font-serif);
+      font-weight: 600;
+      font-size: 50px;
+      line-height: 1.08;
+      letter-spacing: -0.025em;
+      color: var(--ink);
+      text-wrap: balance;
+    }
+
+    .slide-lead {
+      margin: 0;
+      font-size: 18px;
+      line-height: 1.48;
+      color: var(--ink-secondary);
+      max-width: 68ch;
+    }
+
+    .slide-body {
+      flex: 1;
+      min-height: 0;
+      padding-top: 28px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Signal Indicators (calibrated machined dots, zero emoji) */
+    .sig-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      line-height: 1;
+      white-space: nowrap;
+    }
+    .sig-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .sig-ok { background: var(--sig-ok-bg); color: var(--sig-ok); }
+    .sig-ok .sig-dot { background: var(--sig-ok); }
+    .sig-warn { background: var(--sig-warn-bg); color: var(--sig-warn); }
+    .sig-warn .sig-dot { background: var(--sig-warn); }
+    .sig-crit { background: var(--sig-crit-bg); color: var(--sig-crit); }
+    .sig-crit .sig-dot { background: var(--sig-crit); }
+
+    /* Interactive Controls & Custom Browser Surfaces */
+    button, input, select {
+      font-family: inherit;
+    }
+
+    button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible {
+      outline: 2px solid var(--poly-green);
+      outline-offset: 2px;
+    }
+
+    .btn-action {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 10px 18px;
+      border-radius: 8px;
+      border: 1px solid var(--poly-green);
+      background: var(--poly-green);
+      color: #FFFFFF;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      transition: background 160ms ease, transform 120ms ease;
+    }
+    .btn-action:hover {
+      background: var(--poly-green-ink);
+    }
+    .btn-action:active {
+      transform: translateY(1px);
+    }
+
+    .btn-quiet {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 9px 15px;
+      border-radius: 8px;
+      border: 1px solid var(--rule-strong);
+      background: var(--surface);
+      color: var(--ink);
+      font-size: 13.5px;
+      font-weight: 500;
+      cursor: pointer;
+      text-decoration: none;
+      transition: border-color 150ms ease, background 150ms ease;
+    }
+    .btn-quiet:hover {
+      border-color: var(--ink);
+      background: var(--paper-warm);
+    }
+    .btn-quiet.is-active {
+      background: var(--ink);
+      border-color: var(--ink);
+      color: #FFFFFF;
+    }
+
+    /* Custom Range Input (for "Что если?" calculator) */
+    input[type="range"].poly-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      background: var(--rule);
+      cursor: pointer;
+    }
+    input[type="range"].poly-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: var(--poly-green);
+      border: 3px solid var(--surface);
+      box-shadow: 0 2px 6px rgba(17, 23, 20, 0.22);
+      transition: transform 120ms ease;
+    }
+    input[type="range"].poly-slider::-webkit-slider-thumb:hover {
+      transform: scale(1.12);
+    }
+
+    /* Custom Scrollbar inside embedded live prototype */
+    .clean-scroll::-webkit-scrollbar {
+      width: 6px;
+    }
+    .clean-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .clean-scroll::-webkit-scrollbar-thumb {
+      background: var(--rule-strong);
+      border-radius: 999px;
+    }
+
+    /* Ruled Editorial Tables / Ledgers */
+    .ledger-table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    .ledger-table th {
+      text-align: left;
+      padding: 12px 18px;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--ink-muted);
+      border-bottom: 1px solid var(--ink);
+      letter-spacing: 0.02em;
+    }
+    .ledger-table td {
+      padding: 20px 18px;
+      vertical-align: top;
+      border-bottom: 1px solid var(--rule);
+      font-size: 16px;
+      line-height: 1.48;
+      color: var(--ink-secondary);
+    }
+    .ledger-table tr:last-child td {
+      border-bottom: none;
+    }
+
+    /* Interactive Prototype Workspace Surface (declare elevation once: crisp 1px border) */
+    .workspace-panel {
+      background: var(--surface);
+      border: 1px solid var(--rule-strong);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+
+    /* Task Check Row inside Live Prototype */
+    .task-row {
+      display: grid;
+      grid-template-columns: 28px 1fr auto auto;
+      align-items: center;
+      gap: 14px;
+      padding: 13px 18px;
+      border-bottom: 1px solid var(--rule);
+      cursor: pointer;
+      transition: background 140ms ease;
+    }
+    .task-row:last-child {
+      border-bottom: none;
+    }
+    .task-row:hover {
+      background: var(--paper);
+    }
+    .task-check {
+      width: 20px;
+      height: 20px;
+      border-radius: 5px;
+      border: 1.5px solid var(--rule-strong);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--surface);
+      color: transparent;
+      transition: all 140ms ease;
+    }
+    .task-row.is-done .task-check {
+      background: var(--poly-green);
+      border-color: var(--poly-green);
+      color: #FFFFFF;
+    }
+    .task-row.is-done .task-title {
+      text-decoration: line-through;
+      color: var(--ink-muted);
+    }
+
+    /* ==========================================================================
+       4. NAVIGATION CHROME & SPEAKER NOTES DRAWER (Outside Fixed Stage)
+       ========================================================================== */
+    .deck-controls {
+      position: fixed;
+      left: 50%;
+      bottom: 16px;
+      transform: translateX(-50%);
+      z-index: 1000;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 12px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.94);
+      border: 1px solid var(--rule-strong);
+      box-shadow: 0 8px 24px rgba(17, 23, 20, 0.08);
+      font-size: 13px;
+    }
+
+    .nav-icon-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--ink);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background 140ms ease;
+    }
+    .nav-icon-btn:hover:not(:disabled) {
+      background: var(--paper-warm);
+    }
+    .nav-icon-btn:disabled {
+      opacity: 0.32;
+      cursor: default;
+    }
+
+    .slide-dots {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      padding: 0 6px;
+    }
+    .slide-dot {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: none;
+      background: transparent;
+      color: var(--ink-muted);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 140ms ease;
+    }
+    .slide-dot:hover {
+      background: var(--paper-warm);
+      color: var(--ink);
+    }
+    .slide-dot.is-current {
+      background: var(--poly-green);
+      color: #FFFFFF;
+      font-weight: 600;
+    }
+
+    .notes-drawer {
+      position: fixed;
+      right: 24px;
+      bottom: 68px;
+      width: 440px;
+      max-width: calc(100vw - 48px);
+      background: var(--surface);
+      border: 1px solid var(--rule-strong);
+      border-radius: 12px;
+      padding: 18px 20px;
+      box-shadow: 0 18px 42px rgba(17, 23, 20, 0.12);
+      z-index: 1001;
+      display: none;
+    }
+    .notes-drawer.is-open {
+      display: block;
+    }
+
+    @media print {
+      html, body { width: 1920px; height: auto; overflow: visible; background: #fff; }
+      .deck-viewport { position: static; overflow: visible; background: #fff; }
+      .deck-stage { position: static; width: auto; height: auto; transform: none !important; box-shadow: none; }
+      .slide {
+        position: relative !important;
+        visibility: visible !important;
+        opacity: 1 !important;
+        pointer-events: auto !important;
+        transform: none !important;
+        width: 1920px;
+        height: 1080px;
+        break-after: page;
+        page-break-after: always;
+      }
+      .slide .stagger { opacity: 1 !important; transform: none !important; }
+      .deck-controls, .notes-drawer { display: none !important; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.12s !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="deck-viewport">
+    <main class="deck-stage" id="deckStage">
+
+      <!-- ====================================================================
+           SLIDE 1 — COVER (Academic Minimalist Journal Cover + Live Telemetry)
+           ==================================================================== -->
+      <section class="slide active" data-slide="1" data-notes="Здравствуйте! Представляем проект «Политех.Пульс» (PolyTrack) — единый трекер учебных дедлайнов и «светофор» допуска к сессии поверх СДО СПбПУ. Перед вами не статичные слайды, а живой интерактивный стенд: прямо в ходе презентации мы покажем работающий функционал, калькулятор прогноза балла и связанного Telegram-бота с Mini App.">
+        <header class="running-head">
+          <div class="running-head-brand">
+            <span class="brand-mark">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="2 12 7 12 10 4 14 20 17 12 22 12"/></svg>
+            </span>
+            <span>Санкт-Петербургский политехнический университет Петра Великого</span>
+          </div>
+          <div class="mono" style="display:flex; align-items:center; gap:20px;">
+            <span>dl.spbstu.ru · РУЗ API · Telegram Mini App</span>
+            <span>ЛИСТ 01 / 09</span>
+          </div>
+        </header>
+
+        <div class="slide-body" style="display:grid; grid-template-columns: 1.22fr 0.78fr; gap: 64px; padding-top: 42px;">
+          <!-- Left Editorial Column -->
+          <div style="display:flex; flex-direction:column; justify-content:space-between; border-right: 1px solid var(--rule); padding-right: 56px;">
+            <div class="stagger">
+              <h1 style="margin:0; font-family:var(--font-serif); font-size: 86px; font-weight: 600; line-height: 1.02; letter-spacing: -0.03em; color: var(--ink);">
+                Политех.Пульс
+              </h1>
+              <p style="margin: 16px 0 0; font-family: var(--font-serif); font-style: italic; font-size: 28px; color: var(--poly-green);">
+                PolyTrack — агрегатор учебных дедлайнов и трекер допуска к сессии
+              </p>
+              <p style="margin: 28px 0 0; font-size: 21px; line-height: 1.55; color: var(--ink-secondary); max-width: 56ch;">
+                Цифровая надстройка над СДО СПбПУ, которая собирает задания со всех учебных платформ в единое окно, рассчитывает «светофор» успеваемости и предупреждает о риске недопуска задолго до зачётной недели.
+              </p>
+            </div>
+
+            <!-- Authored SVG Waveform Diagram: As-Is December Crunch vs Steady PolyTrack Rhythm -->
+            <div class="stagger d1" style="margin: 24px 0; padding: 22px 24px; background: var(--surface); border: 1px solid var(--rule); border-radius: 12px;">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 10px; font-size: 13px; color: var(--ink-muted);">
+                <span>Профиль учебной нагрузки в семестре (недели 1 → 16)</span>
+                <span style="display:flex; gap:18px;">
+                  <span style="display:inline-flex; align-items:center; gap:6px;"><span style="width:14px; height:2px; background:var(--rule-strong); display:inline-block;"></span>Аврал без трекера</span>
+                  <span style="display:inline-flex; align-items:center; gap:6px; color:var(--poly-green); font-weight:600;"><span style="width:14px; height:2.5px; background:var(--poly-green); display:inline-block;"></span>Ритм «Политех.Пульс»</span>
+                </span>
+              </div>
+              <svg viewBox="0 0 880 128" width="100%" height="128" style="display:block;">
+                <line x1="0" y1="108" x2="880" y2="108" stroke="#DCE0DA" stroke-width="1" />
+                <line x1="0" y1="58" x2="880" y2="58" stroke="#ECEEE9" stroke-width="1" stroke-dasharray="4 4" />
+                <!-- As-Is late spike curve -->
+                <path d="M 10 96 C 180 95, 360 88, 520 82 C 650 76, 730 14, 810 12 C 845 12, 860 45, 870 70" fill="none" stroke="#BFC7C0" stroke-width="2" stroke-dasharray="5 5" />
+                <!-- PolyTrack balanced pulse wave -->
+                <path class="pulse-trace" d="M 10 78 C 120 62, 220 52, 330 56 C 420 60, 470 38, 540 48 C 630 60, 720 46, 870 50" fill="none" stroke="#165B33" stroke-width="3" stroke-linecap="round" />
+                <circle cx="540" cy="48" r="4.5" fill="#165B33" />
+                <circle cx="810" cy="14" r="4.5" fill="#B91C1C" />
+                <text x="615" y="18" font-family="JetBrains Mono" font-size="11.5" fill="#B91C1C">пик долгов (нед. 15–16)</text>
+                <text x="458" y="31" font-family="JetBrains Mono" font-size="11.5" fill="#165B33">контроль рубежей</text>
+              </svg>
+            </div>
+
+            <!-- Publication Metadata Ledger -->
+            <div class="stagger d2" style="display:grid; grid-template-columns: repeat(3, 1fr); gap: 24px; padding-top: 20px; border-top: 1px solid var(--rule); font-size: 14px;">
+              <div>
+                <div style="color:var(--ink-muted); font-size:12.5px; margin-bottom:4px;">Интеграционный контур</div>
+                <div class="mono" style="font-weight:500; color:var(--ink);">Moodle API + РУЗ + CAS</div>
+              </div>
+              <div>
+                <div style="color:var(--ink-muted); font-size:12.5px; margin-bottom:4px;">Клиентские поверхности</div>
+                <div style="font-weight:500; color:var(--ink);">Веб-дашборд и Telegram Mini App</div>
+              </div>
+              <div>
+                <div style="color:var(--ink-muted); font-size:12.5px; margin-bottom:4px;">Ключевой эффект</div>
+                <div style="font-weight:500; color:var(--ink);">Доходимость до сессии без хвостов</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right Column: Live Interactive Stand Overview -->
+          <div class="stagger d2" style="display:flex; flex-direction:column; justify-content:space-between;">
+            <div class="workspace-panel" style="padding: 28px;">
+              <div style="display:flex; justify-content:space-between; align-items:center; padding-bottom:16px; border-bottom:1px solid var(--rule);">
+                <div>
+                  <div style="font-weight:600; font-size:17px;">Сводка демо-профиля студента</div>
+                  <div class="mono" style="font-size:12.5px; color:var(--ink-muted); margin-top:3px;" id="coverGroupLabel">ИКНК СПбПУ · Неделя 11 / 16</div>
+                </div>
+                <span class="sig-badge sig-ok"><span class="sig-dot"></span>Live MVP</span>
+              </div>
+
+              <!-- Live Computed Discipline Table -->
+              <div id="coverCoursesList" style="margin-top: 10px;"></div>
+
+              <div style="margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--rule); display:flex; align-items:center; justify-content:space-between; gap: 12px;">
+                <button class="btn-action" type="button" onclick="goToSlide(3)">
+                  Открыть живой прототип (Слайд 3)
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 5l7 7-7 7"/></svg>
+                </button>
+                <a class="btn-quiet" href="./app.html" target="_blank" rel="noopener">
+                  Mini App ↗
+                </a>
+              </div>
+            </div>
+
+            <div style="padding: 20px 22px; border: 1px solid var(--rule); border-radius: 12px; background: var(--paper-warm); font-size: 14.5px; line-height: 1.5; color: var(--ink-secondary);">
+              <strong style="color:var(--ink);">Интерактивная защита:</strong> используйте клавиши <span class="mono" style="padding:2px 6px; background:var(--surface); border:1px solid var(--rule); border-radius:4px;">←</span> <span class="mono" style="padding:2px 6px; background:var(--surface); border:1px solid var(--rule); border-radius:4px;">→</span> для переключения листов. На листах <strong>03</strong>, <strong>04</strong>, <strong>05</strong> и <strong>06</strong> работают живые инструменты системы, а на листе <strong>09</strong> — QR-код реального Telegram-бота.
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ====================================================================
+           SLIDE 2 — AS-IS PROBLEM (Editorial Ledger, Zero Card-Slop)
+           ==================================================================== -->
+      <section class="slide" data-slide="2" data-notes="Рассмотрим модель «Как есть». У студента Политеха в семестре 6–8 дисциплин, а требования разбросаны по основному Moodle dl.spbstu.ru, кафедральным серверам, Google Формам и чатам. В Moodle нет сквозного ранжирования приоритетов, поэтому студент узнаёт о критической массе долгов только на зачётной неделе.">
+        <header class="running-head">
+          <div class="running-head-brand">
+            <span class="brand-mark"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="2 12 7 12 10 4 14 20 17 12 22 12"/></svg></span>
+            <span>Политех.Пульс · Анализ исходного состояния (Модель As-Is)</span>
+          </div>
+          <div class="mono">ЛИСТ 02 / 09</div>
+        </header>
+
+        <div class="slide-heading-row stagger">
+          <h2 class="slide-title">Почему академические долги обнаруживаются слишком поздно</h2>
+          <p class="slide-lead">Четыре структурных разрыва между тем, как выдаются задания в семестре, и тем, как студент оценивает свой допуск к сессии.</p>
+        </div>
+
+        <div class="slide-body" style="display:grid; grid-template-columns: 0.34fr 0.66fr; gap: 56px;">
+          <!-- Left Factual Context Column -->
+          <div class="stagger d1" style="display:flex; flex-direction:column; justify-content:space-between; padding-right: 40px; border-right: 1px solid var(--rule);">
+            <div>
+              <div style="font-size: 14px; font-weight: 600; color: var(--ink); margin-bottom: 14px;">Анатомия семестра студента</div>
+              <p style="margin:0 0 24px; font-size: 16.5px; line-height: 1.55; color: var(--ink-secondary);">
+                В среднем семестре студент ведёт <strong style="color:var(--ink);">6–8 дисциплин</strong> одновременно. Каждая кафедра использует собственный регламент учёта баллов и собственные каналы публикации заданий.
+              </p>
+
+              <div style="border-top: 1px solid var(--rule); padding-top: 18px; display:flex; flex-direction:column; gap: 14px;">
+                <div style="display:flex; justify-content:space-between; align-items:baseline;">
+                  <span style="font-size:15px; color:var(--ink-secondary);">Основной портал СДО</span>
+                  <span class="mono" style="font-size:13.5px; color:var(--ink); font-weight:600;">dl.spbstu.ru</span>
+                </div>
+                <div style="display:flex; justify-content:space-between; align-items:baseline;">
+                  <span style="font-size:15px; color:var(--ink-secondary);">Локальные СДО институтов</span>
+                  <span class="mono" style="font-size:13.5px; color:var(--ink);">ИКНК / ИФНиТ / ИММиТ</span>
+                </div>
+                <div style="display:flex; justify-content:space-between; align-items:baseline;">
+                  <span style="font-size:15px; color:var(--ink-secondary);">Внешние каналы сдачи</span>
+                  <span class="mono" style="font-size:13.5px; color:var(--ink);">Google Формы, Git</span>
+                </div>
+                <div style="display:flex; justify-content:space-between; align-items:baseline;">
+                  <span style="font-size:15px; color:var(--ink-secondary);">Устные задачи и переносы</span>
+                  <span class="mono" style="font-size:13.5px; color:var(--ink);">Чаты Telegram / ВК</span>
+                </div>
+              </div>
+            </div>
+
+            <div style="padding: 18px 20px; background: var(--sig-crit-bg); border-radius: 10px; color: var(--sig-crit); font-size: 15px; line-height: 1.48;">
+              <strong>Системный эффект:</strong> пик сдач смещается на 15–16 недели, превращая зачётную неделю в аврал и снижая доходимость потока до сессии без «хвостов».
+            </div>
+          </div>
+
+          <!-- Right Ruled Specification Ledger -->
+          <div class="stagger d2">
+            <table class="ledger-table">
+              <thead>
+                <tr>
+                  <th style="width: 28%;">УЗЕЛ ПРОБЛЕМЫ</th>
+                  <th style="width: 44%;">КАК ЭТО ВЫГЛЯДИТ СЕЙЧАС (AS-IS)</th>
+                  <th style="width: 28%;">ПОСЛЕДСТВИЕ</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td style="color:var(--ink); font-weight:600;">Фрагментация учебных платформ</td>
+                  <td>Задания распределены между основным Moodle <span class="mono" style="font-size:14px;">dl.spbstu.ru</span>, отдельными курсами кафедр, формами опросов и групповыми чатами.</td>
+                  <td>Потеря контекста и пропуск задач, выданных вне основного курса СДО.</td>
+                </tr>
+                <tr>
+                  <td style="color:var(--ink); font-weight:600;">«Слепые зоны» по дедлайнам</td>
+                  <td>В стандартном Moodle отсутствует единый дашборд с приоритетами: работы с «мягким» сроком или без жёсткой даты закрытия тонут в списке тем.</td>
+                  <td>Срочность осознаётся постфактум, когда закрывается доступ к отправке.</td>
+                </tr>
+                <tr>
+                  <td style="color:var(--ink); font-weight:600;">Отсутствие прогноза допуска</td>
+                  <td>Студент не видит в реальном времени, сколько баллов и обязательных работ осталось добрать до допуска к экзамену или автомата.</td>
+                  <td>Критические долги всплывают на зачётной неделе при максимальной нагрузке.</td>
+                </tr>
+                <tr>
+                  <td style="color:var(--ink); font-weight:600;">Рутинная нагрузка на кафедры и старост</td>
+                  <td>Преподаватели вынуждены отвечать на десятки личных сообщений «что мне досдать?», а старосты вручную сводят таблицы успеваемости.</td>
+                  <td>Потери времени преподавателей и устаревание ручных таблиц за 2–3 дня.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ====================================================================
+           SLIDE 3 — LIVE INTERACTIVE PROTOTYPE (To-Be Workspace right on slide)
+           ==================================================================== -->
+      <section class="slide" data-slide="3" data-notes="А вот модель «Как будет» — и она уже работает прямо на этом слайде. Слева вы можете отфильтровать горящие задачи или добавить внешнее задание из чата группы, а справа — отметить любую лабораторную сданной и увидеть, как мгновенно пересчитывается процент выполнения и статус «Светофора» по дисциплине.">
+        <header class="running-head">
+          <div class="running-head-brand">
+            <span class="brand-mark"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="2 12 7 12 10 4 14 20 17 12 22 12"/></svg></span>
+            <span>Политех.Пульс · Модель «Как будет» (Живой интерактивный стенд)</span>
+          </div>
+          <div class="mono">ЛИСТ 03 / 09</div>
+        </header>
+
+        <div class="slide-heading-row stagger" style="padding: 20px 0 20px;">
+          <h2 class="slide-title" style="font-size: 44px;">Единое окно дедлайнов и «светофор» в действии</h2>
+          <p class="slide-lead" style="font-size: 16.5px;">Отмечайте задачи в списке или добавьте «внешнее» задание с пары — индексы риска и статусы дисциплин пересчитываются в реальном времени.</p>
+        </div>
+
+        <div class="slide-body stagger d1" style="padding-top: 20px; display:grid; grid-template-columns: 0.37fr 0.63fr; gap: 32px;">
+          <!-- Left Column: Live Traffic-Light Summary + Quick External Task Composer -->
+          <div style="display:flex; flex-direction:column; gap: 18px; min-height:0;">
+            <div class="workspace-panel" style="padding: 18px 20px; flex:1; display:flex; flex-direction:column; min-height:0;">
+              <div style="display:flex; justify-content:space-between; align-items:center; padding-bottom:12px; border-bottom:1px solid var(--rule);">
+                <span style="font-weight:600; font-size:15.5px;">«Светофор» дисциплин</span>
+                <button class="btn-quiet" type="button" id="btnResetDemo" style="padding:4px 10px; font-size:12px;">Сбросить демо</button>
+              </div>
+              <div id="liveTrafficList" class="clean-scroll" style="overflow-y:auto; flex:1; padding-top:6px;"></div>
+            </div>
+
+            <!-- Add External Task in 2 Clicks -->
+            <form id="externalTaskForm" class="workspace-panel" style="padding: 16px 20px; background: var(--surface);">
+              <div style="font-size: 14px; font-weight: 600; margin-bottom: 10px; display:flex; justify-content:space-between;">
+                <span>+ Внешняя задача (устно / из чата)</span>
+                <span class="mono" style="font-size:11.5px; color:var(--poly-green);">в 2 клика</span>
+              </div>
+              <div style="display:grid; grid-template-columns: 1fr 145px; gap: 8px; margin-bottom: 8px;">
+                <input id="extTaskTitle" type="text" placeholder="Напр.: Защита отчёта по практике" required
+                  style="padding: 8px 11px; border: 1px solid var(--rule-strong); border-radius: 7px; font-size: 13.5px; background: var(--paper);" />
+                <select id="extTaskCourse" style="padding: 8px 9px; border: 1px solid var(--rule-strong); border-radius: 7px; font-size: 13px; background: var(--paper);">
+                  <option value="db">Базы данных</option>
+                  <option value="alg">Алгоритмы</option>
+                  <option value="phys">Общая физика</option>
+                  <option value="math">Матанализ</option>
+                  <option value="hist">История России</option>
+                </select>
+              </div>
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+                <select id="extTaskDue" style="padding: 7px 9px; border: 1px solid var(--rule-strong); border-radius: 7px; font-size: 12.5px; background: var(--paper); flex:1;">
+                  <option value="6">Дедлайн: через 6 часов</option>
+                  <option value="48" selected>Дедлайн: через 48 часов</option>
+                  <option value="120">Дедлайн: через 5 дней</option>
+                </select>
+                <button type="submit" class="btn-action" style="padding: 8px 15px; font-size: 13px;">Добавить в ленту</button>
+              </div>
+            </form>
+          </div>
+
+          <!-- Right Column: Interactive Kanban / Priority Feed -->
+          <div class="workspace-panel" style="display:flex; flex-direction:column; min-height:0;">
+            <div style="padding: 16px 20px; border-bottom: 1px solid var(--rule); display:flex; justify-content:space-between; align-items:center; background: var(--paper);">
+              <div style="display:flex; gap:8px;" id="feedFilterBar">
+                <button type="button" class="btn-quiet is-active" data-filter="all" style="padding:6px 12px; font-size:13px;">Все задания</button>
+                <button type="button" class="btn-quiet" data-filter="urgent" style="padding:6px 12px; font-size:13px;">Срочные и долги</button>
+                <button type="button" class="btn-quiet" data-filter="external" style="padding:6px 12px; font-size:13px;">Внешние / Краудсорсинг</button>
+              </div>
+              <div class="mono" style="font-size:12.5px; color:var(--ink-muted);" id="feedStatsCounter"></div>
+            </div>
+
+            <div id="liveTasksFeed" class="clean-scroll" style="overflow-y:auto; flex:1;"></div>
+
+            <div style="padding: 12px 20px; border-top: 1px solid var(--rule); background: var(--poly-green-tint); color: var(--poly-green-ink); font-size: 13.5px; display:flex; justify-content:space-between; align-items:center;">
+              <span id="smartAlertBanner">Умный Telegram-алерт: фильтрация спама активна — уведомления за 48 ч и 6 ч только по незакрытым приоритетам.</span>
+              <span class="mono" style="font-weight:600; font-size:12px;">TG BOT SYNC</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ====================================================================
+           SLIDE 4 — TRAFFIC LIGHT THRESHOLDS & INTERACTIVE "WHAT IF?" ENGINE
+           ==================================================================== -->
+      <section class="slide" data-slide="4" data-notes="На четвёртом листе показана математика «Светофора» и живой калькулятор «Что если?». Подвигайте ползунки оставшихся работ: студент заранее видит, сколько баллов нужно набрать на лабораторной и курсовой, чтобы выйти из жёлтой зоны на гарантированный автомат.">
+        <header class="running-head">
+          <div class="running-head-brand">
+            <span class="brand-mark"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="2 12 7 12 10 4 14 20 17 12 22 12"/></svg></span>
+            <span>Политех.Пульс · Правила классификации риска и калькулятор «Что если?»</span>
+          </div>
+          <div class="mono">ЛИСТ 04 / 09</div>
+        </header>
+
+        <div class="slide-heading-row stagger" style="padding: 22px 0 22px;">
+          <h2 class="slide-title" style="font-size: 46px;">Шкала «светофора» и прогноз итогового балла</h2>
+          <p class="slide-lead" style="font-size: 17px;">Вместо догадок в конце декабря — прозрачные пороги риска по каждой дисциплине и интерактивное моделирование оценки.</p>
+        </div>
+
+        <div class="slide-body" style="padding-top: 22px; display:flex; flex-direction:column; gap: 26px;">
+          <!-- Top: Ruled 3-Zone Threshold Strip (Architectural, Not Slop Cards) -->
+          <div class="stagger d1" style="display:grid; grid-template-columns: repeat(3, 1fr); border: 1px solid var(--rule-strong); border-radius: 12px; background: var(--surface); overflow:hidden;">
+            <div style="padding: 20px 24px; border-right: 1px solid var(--rule);">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                <span class="sig-badge sig-ok"><span class="sig-dot"></span>Зелёная зона</span>
+                <span class="mono" style="font-size:13px; font-weight:600; color:var(--sig-ok);">&gt; 80% работ · 0 долгов</span>
+              </div>
+              <div style="font-size:15px; line-height:1.45; color:var(--ink-secondary);">График сдачи соблюдается: студент уверенно идёт на допуск к сессии или оценку-автомат без авральной нагрузки.</div>
+            </div>
+            <div style="padding: 20px 24px; border-right: 1px solid var(--rule);">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                <span class="sig-badge sig-warn"><span class="sig-dot"></span>Жёлтая зона</span>
+                <span class="mono" style="font-size:13px; font-weight:600; color:var(--sig-warn);">1–2 долга или рубеж ≤ 48 ч</span>
+              </div>
+              <div style="font-size:15px; line-height:1.45; color:var(--ink-secondary);">Сигнал раннего предупреждения: просрочено 1–2 задания либо приближается контрольная точка середины семестра.</div>
+            </div>
+            <div style="padding: 20px 24px;">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                <span class="sig-badge sig-crit"><span class="sig-dot"></span>Красная зона</span>
+                <span class="mono" style="font-size:13px; font-weight:600; color:var(--sig-crit);">&lt; 50% работ или ≥ 2 долгов</span>
+              </div>
+              <div style="font-size:15px; line-height:1.45; color:var(--ink-secondary);">Прямой риск недопуска к зачёту или экзамену. Требуется приоритетная отработка и фокус уведомлений бота.</div>
+            </div>
+          </div>
+
+          <!-- Bottom: Interactive "What If?" Simulator -->
+          <div class="workspace-panel stagger d2" style="flex:1; padding: 28px 34px; display:grid; grid-template-columns: 1.15fr 0.85fr; gap: 48px; align-items:center;">
+            <div>
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 20px;">
+                <div>
+                  <div style="font-size: 20px; font-weight: 600; color: var(--ink);">Интерактивный калькулятор «Что если?»</div>
+                  <div style="font-size: 14px; color: var(--ink-muted); margin-top:2px;">Передвигайте ползунки ожидаемых баллов за оставшиеся работы семестра</div>
+                </div>
+                <select id="whatIfPreset" style="padding: 8px 12px; border: 1px solid var(--rule-strong); border-radius: 8px; font-size: 13.5px; font-weight: 500; background: var(--paper);">
+                  <option value="44|18|25|15">Базы данных (база: 44 б.)</option>
+                  <option value="34|16|22|20">Алгоритмы и СД (база: 34 б.)</option>
+                  <option value="48|16|20|16">Общая физика (база: 48 б.)</option>
+                </select>
+              </div>
+
+              <div style="display:flex; flex-direction:column; gap: 18px;">
+                <div>
+                  <div style="display:flex; justify-content:space-between; font-size:14.5px; margin-bottom:6px;">
+                    <span style="font-weight:500;">1. Лабораторная работа №4 (нормализация / практикум)</span>
+                    <span class="mono" style="font-weight:600; color:var(--poly-green);" id="wiVal1">15 / 18 б.</span>
+                  </div>
+                  <input type="range" class="poly-slider" id="wiSlider1" min="0" max="18" value="15" />
+                </div>
+
+                <div>
+                  <div style="display:flex; justify-content:space-between; font-size:14.5px; margin-bottom:6px;">
+                    <span style="font-weight:500;">2. Курсовой этап / Расчётно-графическая работа</span>
+                    <span class="mono" style="font-weight:600; color:var(--poly-green);" id="wiVal2">21 / 25 б.</span>
+                  </div>
+                  <input type="range" class="poly-slider" id="wiSlider2" min="0" max="25" value="21" />
+                </div>
+
+                <div>
+                  <div style="display:flex; justify-content:space-between; font-size:14.5px; margin-bottom:6px;">
+                    <span style="font-weight:500;">3. Финальный рубежный тест в СДО Moodle</span>
+                    <span class="mono" style="font-weight:600; color:var(--poly-green);" id="wiVal3">12 / 15 б.</span>
+                  </div>
+                  <input type="range" class="poly-slider" id="wiSlider3" min="0" max="15" value="12" />
+                </div>
+              </div>
+            </div>
+
+            <!-- Right Forecast Readout & Linear Threshold Scale -->
+            <div style="padding: 26px 30px; background: var(--paper); border: 1px solid var(--rule); border-radius: 12px; display:flex; flex-direction:column; justify-content:space-between; gap: 18px;">
+              <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+                <div>
+                  <div style="font-size:13px; color:var(--ink-muted); font-weight:500;">Прогнозируемый итог семестра</div>
+                  <div class="mono" style="font-size: 64px; font-weight: 600; line-height: 1.05; letter-spacing: -0.03em; color: var(--ink); margin-top: 6px;">
+                    <span id="wiTotalScore">92</span><span style="font-size:26px; color:var(--ink-muted);"> / 100</span>
+                  </div>
+                </div>
+                <span id="wiVerdictBadge" class="sig-badge sig-ok"><span class="sig-dot"></span>Автомат «Отлично»</span>
+              </div>
+
+              <!-- Calibrated Linear Gauge 0..100 -->
+              <div>
+                <div style="position:relative; height: 14px; background: var(--rule); border-radius: 999px; overflow:hidden;">
+                  <div id="wiGaugeFill" style="height:100%; width:92%; background: var(--poly-green); border-radius:999px; transition: width 180ms ease, background 180ms ease;"></div>
+                </div>
+                <div class="mono" style="display:flex; justify-content:space-between; font-size:11.5px; color:var(--ink-muted); margin-top:8px;">
+                  <span>0</span>
+                  <span>60 · Допуск</span>
+                  <span>80 · Автомат «Хор.»</span>
+                  <span>90+ · «Отл.»</span>
+                </div>
+              </div>
+
+              <div id="wiRecommendation" style="padding-top: 14px; border-top: 1px solid var(--rule); font-size: 14.5px; line-height: 1.48; color: var(--ink-secondary);">
+                При выбранных оценках студент закрывает дисциплину на автомат без выхода на основной экзамен.
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ====================================================================
+           SLIDE 5 — TECHNICAL ARCHITECTURE (Interactive SVG Schematic)
+           ==================================================================== -->
+      <section class="slide" data-slide="5" data-notes="Архитектура спроектирована бережно к университетским серверам. Авторизация идёт через единую учётку Политеха CAS/OAuth2, данные забираются по Moodle REST API и связываются с расписанием РУЗ. Кэш в Redis и фоновый опрос раз в 30–60 минут исключают перегрузку СДО. Кликните на любой узел схемы для просмотра спецификации.">
+        <header class="running-head">
+          <div class="running-head-brand">
+            <span class="brand-mark"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="2 12 7 12 10 4 14 20 17 12 22 12"/></svg></span>
+            <span>Политех.Пульс · Техническая архитектура и контур интеграций</span>
+          </div>
+          <div class="mono">ЛИСТ 05 / 09</div>
+        </header>
+
+        <div class="slide-heading-row stagger" style="padding: 22px 0 22px;">
+          <h2 class="slide-title" style="font-size: 46px;">Схема интеграции с цифровым контуром СПбПУ</h2>
+          <p class="slide-lead" style="font-size: 17px;">Выберите любой узел архитектурной схемы ниже, чтобы открыть протокол обмена, стек и параметры отказоустойчивости.</p>
+        </div>
+
+        <div class="slide-body" style="padding-top: 22px; display:flex; flex-direction:column; gap: 22px;">
+          <!-- 4-Stage Connected Engineering Schematic -->
+          <div class="stagger d1" style="position:relative; display:grid; grid-template-columns: repeat(4, 1fr); gap: 36px; align-items:stretch;">
+            <!-- SVG Connector Overlay -->
+            <svg viewBox="0 0 1744 340" preserveAspectRatio="none" style="position:absolute; inset:0; width:100%; height:100%; pointer-events:none; z-index:3;">
+              <line class="arch-flow-line" x1="411" y1="170" x2="443" y2="170" stroke="#165B33" stroke-width="2.5" />
+              <polyline points="436,164 443,170 436,176" fill="none" stroke="#165B33" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+              <line class="arch-flow-line" x1="856" y1="170" x2="888" y2="170" stroke="#165B33" stroke-width="2.5" />
+              <polyline points="881,164 888,170 881,176" fill="none" stroke="#165B33" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+              <line class="arch-flow-line" x1="1301" y1="170" x2="1333" y2="170" stroke="#165B33" stroke-width="2.5" />
+              <polyline points="1326,164 1333,170 1326,176" fill="none" stroke="#165B33" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+
+            <!-- Lane 1 -->
+            <div class="workspace-panel" style="z-index:1; padding: 20px; display:flex; flex-direction:column; gap:12px;">
+              <div class="mono" style="font-size:12px; color:var(--poly-green); font-weight:600;">КОНТУР ВУЗА · ИСТОЧНИКИ</div>
+              <button type="button" class="arch-node btn-quiet is-active" data-arch="moodle" style="justify-content:space-between; text-align:left; padding:13px 14px;">
+                <span><strong>Moodle REST API</strong><br/><span style="font-size:12px; opacity:0.82;">СДО dl.spbstu.ru и кафедры</span></span>
+                <span class="mono" style="font-size:11px;">HTTPS</span>
+              </button>
+              <button type="button" class="arch-node btn-quiet" data-arch="ruz" style="justify-content:space-between; text-align:left; padding:13px 14px;">
+                <span><strong>API РУЗ СПбПУ</strong><br/><span style="font-size:12px; opacity:0.82;">Привязка к парам в расписании</span></span>
+                <span class="mono" style="font-size:11px;">JSON</span>
+              </button>
+              <button type="button" class="arch-node btn-quiet" data-arch="cas" style="justify-content:space-between; text-align:left; padding:13px 14px;">
+                <span><strong>CAS / OAuth2 СПбПУ</strong><br/><span style="font-size:12px; opacity:0.82;">Единая учётка без паролей</span></span>
+                <span class="mono" style="font-size:11px;">SSO</span>
+              </button>
+            </div>
+
+            <!-- Lane 2 -->
+            <div class="workspace-panel" style="z-index:1; padding: 20px; display:flex; flex-direction:column; gap:12px;">
+              <div class="mono" style="font-size:12px; color:var(--poly-green); font-weight:600;">ЯДРО · PYTHON (FASTAPI) / GO</div>
+              <button type="button" class="arch-node btn-quiet" data-arch="worker" style="justify-content:space-between; text-align:left; padding:13px 14px;">
+                <span><strong>Фоновый воркер синхр.</strong><br/><span style="font-size:12px; opacity:0.82;">Пакетный опрос раз в 30–60 мин</span></span>
+                <span class="mono" style="font-size:11px;">CRON</span>
+              </button>
+              <button type="button" class="arch-node btn-quiet" data-arch="engine" style="justify-content:space-between; text-align:left; padding:13px 14px;">
+                <span><strong>Движок индекса риска</strong><br/><span style="font-size:12px; opacity:0.82;">Расчёт «Светофора» и прогноза</span></span>
+                <span class="mono" style="font-size:11px;">CORE</span>
+              </button>
+              <button type="button" class="arch-node btn-quiet" data-arch="notifier" style="justify-content:space-between; text-align:left; padding:13px 14px;">
+                <span><strong>Диспетчер уведомлений</strong><br/><span style="font-size:12px; opacity:0.82;">Дайджест Вс + слоты 48ч / 6ч</span></span>
+                <span class="mono" style="font-size:11px;">QUEUE</span>
+              </button>
+            </div>
+
+            <!-- Lane 3 -->
+            <div class="workspace-panel" style="z-index:1; padding: 20px; display:flex; flex-direction:column; gap:12px;">
+              <div class="mono" style="font-size:12px; color:var(--poly-green); font-weight:600;">ДАННЫЕ И ЗАЩИТА СДО</div>
+              <button type="button" class="arch-node btn-quiet" data-arch="pg" style="justify-content:space-between; text-align:left; padding:13px 14px;">
+                <span><strong>PostgreSQL</strong><br/><span style="font-size:12px; opacity:0.82;">Метаданные задач и краудсорсинг</span></span>
+                <span class="mono" style="font-size:11px;">ACID</span>
+              </button>
+              <button type="button" class="arch-node btn-quiet" data-arch="redis" style="justify-content:space-between; text-align:left; padding:13px 14px;">
+                <span><strong>Redis (Кэш-буфер)</strong><br/><span style="font-size:12px; opacity:0.82;">Снятие пиковой нагрузки с СДО</span></span>
+                <span class="mono" style="font-size:11px;">TTL</span>
+              </button>
+              <button type="button" class="arch-node btn-quiet" data-arch="vault" style="justify-content:space-between; text-align:left; padding:13px 14px;">
+                <span><strong>Шифрование токенов</strong><br/><span style="font-size:12px; opacity:0.82;">Соответствие 152-ФЗ (0 паролей)</span></span>
+                <span class="mono" style="font-size:11px;">AES</span>
+              </button>
+            </div>
+
+            <!-- Lane 4 -->
+            <div class="workspace-panel" style="z-index:1; padding: 20px; display:flex; flex-direction:column; gap:12px;">
+              <div class="mono" style="font-size:12px; color:var(--poly-green); font-weight:600;">КЛИЕНТСКИЙ УРОВЕНЬ</div>
+              <button type="button" class="arch-node btn-quiet" data-arch="tma" style="justify-content:space-between; text-align:left; padding:13px 14px;">
+                <span><strong>Telegram Mini App</strong><br/><span style="font-size:12px; opacity:0.82;">React / Vue внутри мессенджера</span></span>
+                <span class="mono" style="font-size:11px;">WEBAPP</span>
+              </button>
+              <button type="button" class="arch-node btn-quiet" data-arch="bot" style="justify-content:space-between; text-align:left; padding:13px 14px;">
+                <span><strong>Telegram-бот (aiogram 3)</strong><br/><span style="font-size:12px; opacity:0.82;">Быстрые команды и пуш-алерты</span></span>
+                <span class="mono" style="font-size:11px;">BOT API</span>
+              </button>
+              <button type="button" class="arch-node btn-quiet" data-arch="web" style="justify-content:space-between; text-align:left; padding:13px 14px;">
+                <span><strong>Лёгкая веб-версия для ПК</strong><br/><span style="font-size:12px; opacity:0.82;">Широкий канбан и тепловая карта</span></span>
+                <span class="mono" style="font-size:11px;">SPA</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Interactive Node Specification Readout -->
+          <div class="workspace-panel stagger d2" style="padding: 24px 30px; background: var(--paper); display:grid; grid-template-columns: 0.32fr 0.44fr 0.24fr; gap: 36px; align-items:center;">
+            <div>
+              <div class="mono" style="font-size:12px; color:var(--ink-muted);" id="archSpecCode">УЗЕЛ: MOODLE REST API</div>
+              <div style="font-size:21px; font-weight:600; color:var(--ink); margin-top:4px;" id="archSpecTitle">Шлюз интеграции с СДО dl.spbstu.ru</div>
+            </div>
+            <div style="font-size:15.5px; line-height:1.5; color:var(--ink-secondary);" id="archSpecDesc">
+              Чтение списка курсов, статусов сдачи заданий (`mod_assign_get_assignments`), тестов и оценок журнала (`gradereport_user_get_grade_items`) по стандартному пользовательскому токену студента.
+            </div>
+            <div style="padding-left:24px; border-left:1px solid var(--rule);">
+              <div style="font-size:12.5px; color:var(--ink-muted);">Технический инвариант</div>
+              <div class="mono" style="font-size:14px; font-weight:600; color:var(--poly-green); margin-top:4px;" id="archSpecMetric">Read-only · Timeout 4s · Redis Cache</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ====================================================================
+           SLIDE 6 — STAKEHOLDERS & INTERACTIVE 16-WEEK STREAM HEATMAP
+           ==================================================================== -->
+      <section class="slide" data-slide="6" data-notes="Сервис решает задачи сразу трёх сторон: студентов, преподавателей и дирекций институтов. Внизу представлена интерактивная обезличенная тепловая карта нагрузки потока на 16 недель: кликните, например, на 8-ю или 15-ю неделю, чтобы увидеть наложение контрольных точек по пяти предметам сразу.">
+        <header class="running-head">
+          <div class="running-head-brand">
+            <span class="brand-mark"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="2 12 7 12 10 4 14 20 17 12 22 12"/></svg></span>
+            <span>Политех.Пульс · Ценность для участников и аналитика потока</span>
+          </div>
+          <div class="mono">ЛИСТ 06 / 09</div>
+        </header>
+
+        <div class="slide-heading-row stagger" style="padding: 20px 0 20px;">
+          <h2 class="slide-title" style="font-size: 45px;">Выгоды для студентов, кафедр и дирекций институтов</h2>
+          <p class="slide-lead" style="font-size: 16.5px;">Прозрачность дедлайнов снижает стресс у студентов, убирает декабрьский аврал у преподавателей и даёт дирекции карту пиков потока.</p>
+        </div>
+
+        <div class="slide-body" style="padding-top: 20px; display:flex; flex-direction:column; gap: 24px;">
+          <!-- Top: 3-Column Ruled Editorial Matrix (Zero Slop Cards) -->
+          <div class="stagger d1" style="display:grid; grid-template-columns: repeat(3, 1fr); gap: 36px; padding-bottom: 22px; border-bottom: 1px solid var(--rule);">
+            <div style="padding-right: 24px; border-right: 1px solid var(--rule);">
+              <div style="display:flex; justify-content:space-between; align-items:baseline; margin-bottom:10px;">
+                <h3 style="margin:0; font-size:20px; font-weight:600;">Студенты</h3>
+                <span class="mono" style="font-size:12px; color:var(--poly-green);">1–4 курс и магистратура</span>
+              </div>
+              <p style="margin:0; font-size:15px; line-height:1.5; color:var(--ink-secondary);">
+                Контроль над нагрузкой без паники перед зачётной неделей, наглядная траектория до автомата и меньше академических «хвостов» на сессии.
+              </p>
+            </div>
+
+            <div style="padding-right: 24px; border-right: 1px solid var(--rule);">
+              <div style="display:flex; justify-content:space-between; align-items:baseline; margin-bottom:10px;">
+                <h3 style="margin:0; font-size:20px; font-weight:600;">Преподаватели и старосты</h3>
+                <span class="mono" style="font-size:12px; color:var(--poly-green);">Кафедры СПбПУ</span>
+              </div>
+              <p style="margin:0; font-size:15px; line-height:1.5; color:var(--ink-secondary);">
+                Сокращение однотипных вопросов «а что мне досдать?», отказ от ручных Excel-ведомостей старост и равномерная сдача работ в течение семестра.
+              </p>
+            </div>
+
+            <div>
+              <div style="display:flex; justify-content:space-between; align-items:baseline; margin-bottom:10px;">
+                <h3 style="margin:0; font-size:20px; font-weight:600;">Дирекции институтов</h3>
+                <span class="mono" style="font-size:12px; color:var(--poly-green);">Учебные офисы</span>
+              </div>
+              <p style="margin:0; font-size:15px; line-height:1.5; color:var(--ink-secondary);">
+                Обезличенная тепловая карта нагрузки потока: видно недели критического наложения дедлайнов по всем дисциплинам сразу.
+              </p>
+            </div>
+          </div>
+
+          <!-- Bottom: Interactive 16-Week Stream Workload Matrix -->
+          <div class="workspace-panel stagger d2" style="flex:1; padding: 22px 28px; display:grid; grid-template-columns: 1.2fr 0.8fr; gap: 36px; align-items:center;">
+            <div>
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 16px;">
+                <div>
+                  <div style="font-weight:600; font-size:16.5px;">Интерактивная тепловая карта нагрузки потока (16 недель)</div>
+                  <div style="font-size:13px; color:var(--ink-muted);">Нажмите на любую неделю семестра для просмотра пересечений контрольных точек</div>
+                </div>
+                <div style="display:flex; gap:12px; font-size:12px; color:var(--ink-secondary);">
+                  <span style="display:inline-flex; align-items:center; gap:5px;"><span style="width:10px; height:10px; border-radius:2px; background:var(--sig-ok-bg); border:1px solid var(--sig-ok);"></span>Штатно</span>
+                  <span style="display:inline-flex; align-items:center; gap:5px;"><span style="width:10px; height:10px; border-radius:2px; background:var(--sig-warn-bg); border:1px solid var(--sig-warn);"></span>Плотно</span>
+                  <span style="display:inline-flex; align-items:center; gap:5px;"><span style="width:10px; height:10px; border-radius:2px; background:var(--sig-crit-bg); border:1px solid var(--sig-crit);"></span>Пик</span>
+                </div>
+              </div>
+
+              <div id="heatmapGrid" style="display:grid; grid-template-columns: repeat(16, 1fr); gap: 7px; align-items:end; height: 190px; padding-top: 12px;"></div>
+            </div>
+
+            <!-- Selected Week Inspector -->
+            <div style="padding: 20px 24px; background: var(--paper); border: 1px solid var(--rule); border-radius: 10px; height: 100%; display:flex; flex-direction:column; justify-content:space-between;">
+              <div>
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 10px;">
+                  <span class="mono" style="font-size:13px; font-weight:600; color:var(--ink);" id="hmWeekCode">НЕДЕЛЯ 15 / 16</span>
+                  <span id="hmWeekBadge" class="sig-badge sig-crit"><span class="sig-dot"></span>14 дедлайнов на поток</span>
+                </div>
+                <div style="font-size:18px; font-weight:600; color:var(--ink); margin-bottom:12px;" id="hmWeekTitle">Пик №2 · Предзачётное наложение</div>
+                <ul id="hmWeekList" style="margin:0; padding-left:18px; font-size:14px; line-height:1.55; color:var(--ink-secondary);"></ul>
+              </div>
+              <div style="padding-top:10px; border-top:1px solid var(--rule); font-size:12.5px; color:var(--ink-muted);">
+                Данные агрегируются обезличенно на уровне учебного потока без раскрытия оценок конкретных студентов.
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ====================================================================
+           SLIDE 7 — KPI METRICS & ANIMATED COMPARATIVE DISTRIBUTION
+           ==================================================================== -->
+      <section class="slide" data-slide="7" data-notes="Эффективность пилотного внедрения оценивается тремя конкретными KPI: регулярная вовлечённость не менее 60% студентов потока, рост доли работ, сданных до дедлайна, на 15–25%, и снижение выхода на дополнительную сессию на 10–15%. Справа можно переключить режим графика.">
+        <header class="running-head">
+          <div class="running-head-brand">
+            <span class="brand-mark"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="2 12 7 12 10 4 14 20 17 12 22 12"/></svg></span>
+            <span>Политех.Пульс · Целевые метрики эффективности (KPI пилота)</span>
+          </div>
+          <div class="mono">ЛИСТ 07 / 09</div>
+        </header>
+
+        <div class="slide-heading-row stagger">
+          <h2 class="slide-title">Измеримые показатели пилотного семестра</h2>
+          <p class="slide-lead">Оценка эффекта строится на объективных логах закрытия заданий и ведомостях выхода потока на основную сессию без задолженностей.</p>
+        </div>
+
+        <div class="slide-body" style="display:grid; grid-template-columns: 0.42fr 0.58fr; gap: 52px; align-items:stretch;">
+          <!-- Left Ruled KPI Ledger -->
+          <div class="stagger d1" style="display:flex; flex-direction:column; justify-content:center; gap: 32px; border-right: 1px solid var(--rule); padding-right: 44px;">
+            <div style="padding-bottom: 28px; border-bottom: 1px solid var(--rule);">
+              <div style="display:flex; justify-content:space-between; align-items:baseline;">
+                <span style="font-size:17px; font-weight:600; color:var(--ink);">Регулярная активность (DAU / WAU)</span>
+                <span class="mono" style="font-size:38px; font-weight:600; color:var(--poly-green);">≥ 60%</span>
+              </div>
+              <p style="margin:8px 0 0; font-size:15px; line-height:1.48; color:var(--ink-secondary);">
+                Доля студентов пилотного потока, проверяющих трекер или взаимодействующих с дайджестом бота минимум 2 раза в неделю.
+              </p>
+            </div>
+
+            <div style="padding-bottom: 28px; border-bottom: 1px solid var(--rule);">
+              <div style="display:flex; justify-content:space-between; align-items:baseline;">
+                <span style="font-size:17px; font-weight:600; color:var(--ink);">Своевременность сдачи работ</span>
+                <span class="mono" style="font-size:38px; font-weight:600; color:var(--poly-green);">+15–25%</span>
+              </div>
+              <p style="margin:8px 0 0; font-size:15px; line-height:1.48; color:var(--ink-secondary);">
+                Прирост доли лабораторных, тестов и расчётных работ, загруженных в СДО до наступления установленного дедлайна.
+              </p>
+            </div>
+
+            <div>
+              <div style="display:flex; justify-content:space-between; align-items:baseline;">
+                <span style="font-size:17px; font-weight:600; color:var(--ink);">Снижение академических долгов</span>
+                <span class="mono" style="font-size:38px; font-weight:600; color:var(--ink);">−10–15%</span>
+              </div>
+              <p style="margin:8px 0 0; font-size:15px; line-height:1.48; color:var(--ink-secondary);">
+                Сокращение числа студентов потока, уходящих на дополнительную сессию (пересдачи) из-за несданных текущих работ.
+              </p>
+            </div>
+          </div>
+
+          <!-- Right Comparative Interactive Distribution Chart -->
+          <div class="workspace-panel stagger d2" style="padding: 26px 30px; display:flex; flex-direction:column; justify-content:space-between;">
+            <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:16px;">
+              <div>
+                <div style="font-size:18px; font-weight:600; color:var(--ink);" id="chartHeading">Распределение сданных работ по этапам семестра (%)</div>
+                <div style="font-size:13.5px; color:var(--ink-muted); margin-top:3px;">Модельная оценка пилота: сглаживание декабрьского/майского пика зачётной недели</div>
+              </div>
+              <div style="display:flex; gap:6px;">
+                <button type="button" class="btn-quiet is-active" id="btnChartStage" style="padding:6px 11px; font-size:12.5px;">По этапам</button>
+                <button type="button" class="btn-quiet" id="btnChartCum" style="padding:6px 11px; font-size:12.5px;">Накопительно</button>
+              </div>
+            </div>
+
+            <div id="kpiBarsContainer" style="display:grid; grid-template-columns: repeat(5, 1fr); gap: 22px; align-items:end; height: 290px; padding: 24px 8px 12px; border-bottom: 1px solid var(--rule);"></div>
+
+            <div style="display:flex; justify-content:space-between; align-items:center; font-size:13px; color:var(--ink-secondary); padding-top:12px;">
+              <div style="display:flex; gap:20px;">
+                <span style="display:inline-flex; align-items:center; gap:7px;"><span style="width:12px; height:12px; border-radius:3px; background:#BFC7C0;"></span>Как есть (без трекера)</span>
+                <span style="display:inline-flex; align-items:center; gap:7px; font-weight:600; color:var(--ink);"><span style="width:12px; height:12px; border-radius:3px; background:var(--poly-green);"></span>С «Политех.Пульс» (прогноз пилота)</span>
+              </div>
+              <span class="mono" style="font-size:12px; color:var(--ink-muted);">Иллюстративная модель пилота</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ====================================================================
+           SLIDE 8 — RISKS & MITIGATIONS (Engineering Invariants Ledger)
+           ==================================================================== -->
+      <section class="slide" data-slide="8" data-notes="Отдельно проработаны три главных вопроса эксплуатации в университете: соответствие 152-ФЗ за счёт отказа от хранения паролей, защита серверов СДО кэшированием и редким опросом, а также краудсорсинг дедлайнов старостами там, где преподаватель не заполнил дату в Moodle.">
+        <header class="running-head">
+          <div class="running-head-brand">
+            <span class="brand-mark"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="2 12 7 12 10 4 14 20 17 12 22 12"/></svg></span>
+            <span>Политех.Пульс · Управление эксплуатационными и правовыми рисками</span>
+          </div>
+          <div class="mono">ЛИСТ 08 / 09</div>
+        </header>
+
+        <div class="slide-heading-row stagger">
+          <h2 class="slide-title">Инженерная защита данных и устойчивость к неполноте СДО</h2>
+          <p class="slide-lead">Каждому организационному или техническому ограничению сопоставлен архитектурный механизм минимизации.</p>
+        </div>
+
+        <div class="slide-body stagger d1">
+          <table class="ledger-table" style="margin-top: 8px;">
+            <thead>
+              <tr>
+                <th style="width: 24%;">ФАКТОР РИСКА</th>
+                <th style="width: 52%;">МЕХАНИЗМ МИНИМИЗАЦИИ В «ПОЛИТЕХ.ПУЛЬС»</th>
+                <th style="width: 24%;">ПРОВЕРЯЕМЫЙ ИНВАРИАНТ</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>
+                  <div style="font-weight:600; color:var(--ink); font-size:18px;">Персональные данные (152-ФЗ)</div>
+                  <div class="mono" style="font-size:12.5px; color:var(--poly-green); margin-top:6px;">Безопасность учётных записей</div>
+                </td>
+                <td style="font-size:16.5px;">
+                  Сервис <strong>никогда не запрашивает и не хранит пароли</strong> студентов. Авторизация выполняется через штатный контур CAS / OAuth2, в БД сохраняются только временные токены СДО в зашифрованном виде, а доступ изолирован строго данными самого пользователя.
+                </td>
+                <td>
+                  <div class="mono" style="font-size:14px; font-weight:600; color:var(--ink);">0 паролей в БД</div>
+                  <div style="font-size:14px; color:var(--ink-muted); margin-top:4px;">AES-256 шифрование токенов + строгая изоляция профиля</div>
+                </td>
+              </tr>
+
+              <tr>
+                <td>
+                  <div style="font-weight:600; color:var(--ink); font-size:18px;">Нагрузка на серверы СДО</div>
+                  <div class="mono" style="font-size:12.5px; color:var(--sig-warn); margin-top:6px;">Пиковые часы сессии</div>
+                </td>
+                <td style="font-size:16.5px;">
+                  Отказ от синхронных запросов к Moodle при каждом открытии Mini App. Клиент читает мгновенный срез из <strong>кэша Redis</strong>, а фоновый воркер обновляет статусы раз в 30–60 минут с основной пакетной синхронизацией в ночное окно.
+                </td>
+                <td>
+                  <div class="mono" style="font-size:14px; font-weight:600; color:var(--ink);">Опрос 1 раз / 30–60 мин</div>
+                  <div style="font-size:14px; color:var(--ink-muted); margin-top:4px;">Ответ клиенту &lt; 50 мс из Redis без удара по dl.spbstu.ru</div>
+                </td>
+              </tr>
+
+              <tr>
+                <td>
+                  <div style="font-weight:600; color:var(--ink); font-size:18px;">Неполнота дат в Moodle</div>
+                  <div class="mono" style="font-size:12.5px; color:var(--poly-green); margin-top:6px;">Человеческий фактор</div>
+                </td>
+                <td style="font-size:16.5px;">
+                  Если преподаватель не выставил формальную дату закрытия в Moodle, включается <strong>механизм группового краудсорсинга</strong>: староста или студент группы проставляет срок сдачи для всей учебной группы с верификацией подтверждениями одногруппников.
+                </td>
+                <td>
+                  <div class="mono" style="font-size:14px; font-weight:600; color:var(--ink);">Верификация старостой</div>
+                  <div style="font-size:14px; color:var(--ink-muted); margin-top:4px;">1 правка закрывает «слепую зону» сразу для всей группы</div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ====================================================================
+           SLIDE 9 — PILOT ROADMAP & LIVE TELEGRAM BOT + MINI APP STAND
+           ==================================================================== -->
+      <section class="slide" data-slide="9" data-notes="В заключение — трёхэтапный план запуска пилота и живой стенд проекта. Вы можете прямо сейчас навести камеру телефона на QR-код, запустить нашего Telegram-бота, проверить «Светофор», добавить задачу или нажать кнопку живого демо-уведомления. Спасибо за внимание! Готовы ответить на вопросы.">
+        <header class="running-head">
+          <div class="running-head-brand">
+            <span class="brand-mark"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="2 12 7 12 10 4 14 20 17 12 22 12"/></svg></span>
+            <span>Политех.Пульс · Дорожная карта внедрения и демонстрация в Telegram</span>
+          </div>
+          <div class="mono">ЛИСТ 09 / 09</div>
+        </header>
+
+        <div class="slide-heading-row stagger">
+          <h2 class="slide-title">План пилотного внедрения и живой стенд проекта</h2>
+          <p class="slide-lead">Поэтапный запуск от одного учебного потока до общеинститутской аналитики + готовый к проверке Telegram-бот и Mini App.</p>
+        </div>
+
+        <div class="slide-body" style="display:grid; grid-template-columns: 1.08fr 0.92fr; gap: 56px; align-items:stretch;">
+          <!-- Left: 3-Phase Chronological Roadmap -->
+          <div class="stagger d1" style="display:flex; flex-direction:column; justify-content:center; gap: 32px; border-right: 1px solid var(--rule); padding-right: 48px;">
+            <div style="display:grid; grid-template-columns: 120px 1fr; gap: 20px; padding-bottom: 28px; border-bottom: 1px solid var(--rule);">
+              <div class="mono" style="font-size:13px; color:var(--poly-green); font-weight:600;">ЭТАП I<br/><span style="color:var(--ink-muted); font-weight:400;">1–2 мес.</span></div>
+              <div>
+                <div style="font-size:19px; font-weight:600; color:var(--ink); margin-bottom:6px;">MVP и интеграция с Moodle API</div>
+                <div style="font-size:15px; line-height:1.48; color:var(--ink-secondary);">Авторизация через контур СПбПУ, агрегация дедлайнов, базовый «Светофор», ручные внешние задачи и воскресный дайджест в Telegram-боте.</div>
+              </div>
+            </div>
+
+            <div style="display:grid; grid-template-columns: 120px 1fr; gap: 20px; padding-bottom: 28px; border-bottom: 1px solid var(--rule);">
+              <div class="mono" style="font-size:13px; color:var(--poly-green); font-weight:600;">ЭТАП II<br/><span style="color:var(--ink-muted); font-weight:400;">1 семестр</span></div>
+              <div>
+                <div style="font-size:19px; font-weight:600; color:var(--ink); margin-bottom:6px;">Пилот на 1–2 направлениях института</div>
+                <div style="font-size:15px; line-height:1.48; color:var(--ink-secondary);">Подключение старост к краудсорсингу недостающих дат СДО, замер вовлечённости DAU/WAU и сравнение доли работ, сданных до зачётной недели.</div>
+              </div>
+            </div>
+
+            <div style="display:grid; grid-template-columns: 120px 1fr; gap: 20px;">
+              <div class="mono" style="font-size:13px; color:var(--poly-green); font-weight:600;">ЭТАП III<br/><span style="color:var(--ink-muted); font-weight:400;">Масштаб</span></div>
+              <div>
+                <div style="font-size:19px; font-weight:600; color:var(--ink); margin-bottom:6px;">Связка с РУЗ и дашборд дирекций</div>
+                <div style="font-size:15px; line-height:1.48; color:var(--ink-secondary);">Привязка дедлайнов к конкретным парам в расписании РУЗ, калькулятор «Что если?» для всех схем оценивания и тепловые карты нагрузки потоков.</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right: Live Telegram Bot + Mini App Verification Stand -->
+          <div class="workspace-panel stagger d2" style="padding: 28px 32px; display:grid; grid-template-columns: 200px 1fr; gap: 28px; align-items:center; background: var(--surface);">
+            <div style="display:flex; flex-direction:column; align-items:center; gap: 10px;">
+              <div style="padding: 12px; border: 1px solid var(--rule-strong); border-radius: 12px; background: #FFFFFF; width: 196px; height: 196px; display:flex; align-items:center; justify-content:center;">
+                <img id="botQrImage" src="https://api.qrserver.com/v1/create-qr-code/?size=220x220&amp;margin=4&amp;color=111714&amp;bgcolor=FFFFFF&amp;data=https%3A%2F%2Ft.me%2FOctNekrasovBot" alt="QR-код Telegram-бота Политех.Пульс" style="width:172px; height:172px; display:block;" />
+              </div>
+              <span class="mono" style="font-size:12px; color:var(--ink-muted);" id="botHandleCaption">@OctNekrasovBot</span>
+            </div>
+
+            <div style="display:flex; flex-direction:column; gap: 14px;">
+              <span class="sig-badge sig-ok" style="align-self:flex-start;"><span class="sig-dot"></span>Рабочий прототип в Telegram</span>
+              <h3 style="margin:0; font-family:var(--font-serif); font-size:28px; font-weight:600; line-height:1.18;">Проверьте сервис прямо сейчас со смартфона</h3>
+              <p style="margin:0; font-size:15px; line-height:1.5; color:var(--ink-secondary);">
+                В боте доступны сводка «Светофора», список горящих дедлайнов, добавление внешней задачи в БД, тест умных уведомлений и запуск <strong>Telegram Mini App</strong>.
+              </p>
+              <div style="display:flex; flex-wrap:wrap; gap:10px; margin-top:4px;">
+                <a id="botDirectLink" href="https://t.me/OctNekrasovBot" target="_blank" rel="noopener" class="btn-action">
+                  Открыть Telegram-бота ↗
+                </a>
+                <a href="./app.html" target="_blank" rel="noopener" class="btn-quiet">
+                  Открыть Mini App в браузере
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- Minimal Outside-Stage Presentation Controls -->
+  <nav class="deck-controls" aria-label="Навигация по слайдам">
+    <button class="nav-icon-btn" id="btnPrev" type="button" title="Предыдущий лист (←)" aria-label="Предыдущий лист">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg>
+    </button>
+    <div class="slide-dots" id="slideDots"></div>
+    <button class="nav-icon-btn" id="btnNext" type="button" title="Следующий лист (→)" aria-label="Следующий лист">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg>
+    </button>
+    <span style="width:1px; height:16px; background:var(--rule); margin:0 2px;"></span>
+    <button class="nav-icon-btn" id="btnNotes" type="button" title="Заметки докладчика (клавиша N)" aria-label="Заметки докладчика">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>
+    </button>
+  </nav>
+
+  <!-- Presenter Notes Drawer -->
+  <aside class="notes-drawer" id="notesDrawer" aria-live="polite">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+      <span class="mono" style="font-size:12px; font-weight:600; color:var(--poly-green);">ТЕЗИСЫ ДОКЛАДЧИКА (КЛАВИША N)</span>
+      <button type="button" id="btnCloseNotes" style="border:none; background:transparent; cursor:pointer; color:var(--ink-muted); font-size:16px;">✕</button>
+    </div>
+    <div id="notesContent" style="font-size:14px; line-height:1.55; color:var(--ink-secondary);"></div>
+  </aside>
+
+  <script src="./assets/shared-data.js"></script>
+  <script>
+    /* ========================================================================
+       1. FIXED 1920x1080 STAGE SCALER
+       ======================================================================== */
+    const stage = document.getElementById('deckStage');
+    function fitStage() {
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      const scale = Math.min(vw / 1920, vh / 1080);
+      const tx = Math.round((vw - 1920 * scale) / 2);
+      const ty = Math.round((vh - 1080 * scale) / 2);
+      stage.style.transform = `translate3d(${tx}px, ${ty}px, 0) scale(${scale})`;
+    }
+    window.addEventListener('resize', fitStage);
+    fitStage();
+
+    /* ========================================================================
+       2. SLIDE NAVIGATION & DIRECTIONAL CHOREOGRAPHY
+       ======================================================================== */
+    const slides = Array.from(document.querySelectorAll('.slide'));
+    const dotsContainer = document.getElementById('slideDots');
+    const btnPrev = document.getElementById('btnPrev');
+    const btnNext = document.getElementById('btnNext');
+    const notesDrawer = document.getElementById('notesDrawer');
+    const notesContent = document.getElementById('notesContent');
+    let currentIdx = 0;
+
+    slides.forEach((_, idx) => {
+      const dot = document.createElement('button');
+      dot.type = 'button';
+      dot.className = 'slide-dot' + (idx === 0 ? ' is-current' : '');
+      dot.textContent = String(idx + 1).padStart(2, '0');
+      dot.title = `Лист ${idx + 1}`;
+      dot.addEventListener('click', () => goToSlide(idx + 1));
+      dotsContainer.appendChild(dot);
+    });
+
+    function updateNavChrome() {
+      btnPrev.disabled = currentIdx === 0;
+      btnNext.disabled = currentIdx === slides.length - 1;
+      Array.from(dotsContainer.children).forEach((d, i) => {
+        d.classList.toggle('is-current', i === currentIdx);
+      });
+      notesContent.textContent = slides[currentIdx].dataset.notes || '';
+      if (currentIdx === 6) renderKpiChart();
+    }
+
+    window.goToSlide = function(slideNum) {
+      const nextIdx = Math.max(0, Math.min(slides.length - 1, slideNum - 1));
+      if (nextIdx === currentIdx) return;
+      const forward = nextIdx > currentIdx;
+      slides.forEach((s, i) => {
+        s.classList.remove('active', 'prev-exit');
+        if (i < nextIdx) s.classList.add('prev-exit');
+        if (!forward && i > nextIdx) s.classList.remove('prev-exit');
+      });
+      currentIdx = nextIdx;
+      slides[currentIdx].classList.add('active');
+      history.replaceState(null, '', `#slide-${currentIdx + 1}`);
+      updateNavChrome();
+    };
+
+    btnPrev.addEventListener('click', () => goToSlide(currentIdx));
+    btnNext.addEventListener('click', () => goToSlide(currentIdx + 2));
+
+    document.getElementById('btnNotes').addEventListener('click', () => {
+      notesDrawer.classList.toggle('is-open');
+    });
+    document.getElementById('btnCloseNotes').addEventListener('click', () => {
+      notesDrawer.classList.remove('is-open');
+    });
+
+    window.addEventListener('keydown', (e) => {
+      const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
+      if (tag === 'input' || tag === 'select' || tag === 'textarea') return;
+      if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') {
+        e.preventDefault();
+        goToSlide(currentIdx + 2);
+      } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
+        e.preventDefault();
+        goToSlide(currentIdx);
+      } else if (e.key === 'n' || e.key === 'N' || e.key === 'т' || e.key === 'Т') {
+        notesDrawer.classList.toggle('is-open');
+      } else if (/^[1-9]$/.test(e.key)) {
+        goToSlide(parseInt(e.key, 10));
+      }
+    });
+
+    /* Touch swipe navigation */
+    let touchStartX = null;
+    window.addEventListener('touchstart', (e) => {
+      if (e.touches.length === 1) touchStartX = e.touches[0].clientX;
+    }, { passive: true });
+    window.addEventListener('touchend', (e) => {
+      if (touchStartX === null || !e.changedTouches.length) return;
+      const dx = e.changedTouches[0].clientX - touchStartX;
+      if (Math.abs(dx) > 60) {
+        if (dx < 0) goToSlide(currentIdx + 2);
+        else goToSlide(currentIdx);
+      }
+      touchStartX = null;
+    }, { passive: true });
+
+    /* ========================================================================
+       3. LIVE PROTOTYPE ENGINE (Cover + Slide 3 Kanban & Traffic Light)
+       ======================================================================== */
+    let courses = PolyTrackModel.loadCourses();
+    let activeFeedFilter = 'all';
+
+    function sigBadgeHTML(status, label) {
+      const cls = status === 'ok' ? 'sig-ok' : status === 'warn' ? 'sig-warn' : 'sig-crit';
+      return `<span class="sig-badge ${cls}"><span class="sig-dot"></span>${label}</span>`;
+    }
+
+    function renderAllLiveSurfaces() {
+      // 1) Slide 1 Cover Summary
+      const coverEl = document.getElementById('coverCoursesList');
+      coverEl.innerHTML = courses.map(c => {
+        const ev = PolyTrackModel.evaluateCourse(c);
+        return `
+          <div style="display:grid; grid-template-columns: 1fr auto; align-items:center; gap:12px; padding:11px 0; border-bottom:1px solid var(--rule);">
+            <div>
+              <div style="font-weight:600; font-size:15px; color:var(--ink);">${c.name}</div>
+              <div style="font-size:12.5px; color:var(--ink-muted); margin-top:2px;">${ev.reason}</div>
+            </div>
+            <div style="display:flex; align-items:center; gap:10px;">
+              <span class="mono" style="font-size:13.5px; font-weight:600;">${ev.completionPct}%</span>
+              ${sigBadgeHTML(ev.status, ev.status === 'ok' ? 'Норма' : ev.status === 'warn' ? 'Рубеж' : 'Риск')}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // 2) Slide 3 Left Traffic Light Panel
+      const tlEl = document.getElementById('liveTrafficList');
+      tlEl.innerHTML = courses.map(c => {
+        const ev = PolyTrackModel.evaluateCourse(c);
+        const barColor = ev.status === 'ok' ? 'var(--sig-ok)' : ev.status === 'warn' ? 'var(--sig-warn)' : 'var(--sig-crit)';
+        return `
+          <div style="padding: 10px 0; border-bottom: 1px solid var(--rule);">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+              <span style="font-weight:600; font-size:14px; color:var(--ink);">${c.name}</span>
+              ${sigBadgeHTML(ev.status, `${ev.completionPct}%`)}
+            </div>
+            <div style="font-size:12px; color:var(--ink-muted); margin: 4px 0 7px;">${ev.reason}</div>
+            <div style="height:5px; background:var(--paper-warm); border-radius:999px; overflow:hidden;">
+              <div style="height:100%; width:${ev.completionPct}%; background:${barColor}; transition:width 240ms ease, background 240ms ease;"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // 3) Slide 3 Right Priority Tasks Feed
+      const allTasks = [];
+      courses.forEach(c => {
+        c.tasks.forEach(t => {
+          allTasks.push({ courseId: c.id, courseName: c.name, ...t });
+        });
+      });
+      // Sort: undone first by dueHours asc, then done
+      allTasks.sort((a, b) => {
+        if (a.done !== b.done) return a.done ? 1 : -1;
+        return a.dueHours - b.dueHours;
+      });
+
+      const filtered = allTasks.filter(t => {
+        if (activeFeedFilter === 'urgent') return !t.done && t.dueHours <= 48;
+        if (activeFeedFilter === 'external') return t.sourceType !== 'moodle';
+        return true;
+      });
+
+      const undoneUrgent = allTasks.filter(t => !t.done && t.dueHours <= 48).length;
+      document.getElementById('feedStatsCounter').textContent =
+        `Открыто: ${allTasks.filter(t => !t.done).length} · Срочных: ${undoneUrgent}`;
+
+      const feedEl = document.getElementById('liveTasksFeed');
+      if (filtered.length === 0) {
+        feedEl.innerHTML = `<div style="padding:42px 24px; text-align:center; color:var(--ink-muted); font-size:15px;">В выбранном фильтре нет открытых заданий — все критические рубежи закрыты.</div>`;
+      } else {
+        feedEl.innerHTML = filtered.map(t => {
+          let dueClass = 'sig-ok';
+          if (!t.done && t.dueHours < 0) dueClass = 'sig-crit';
+          else if (!t.done && t.dueHours <= 48) dueClass = 'sig-warn';
+
+          const srcTag = t.sourceType === 'external'
+            ? 'Внешняя · чат/пара'
+            : t.sourceType === 'crowd'
+              ? 'Краудсорсинг старост'
+              : 'Moodle API';
+
+          return `
+            <div class="task-row ${t.done ? 'is-done' : ''}" data-cid="${t.courseId}" data-tid="${t.id}">
+              <span class="task-check">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>
+              </span>
+              <div>
+                <div class="task-title" style="font-size:14.5px; font-weight:500; color:var(--ink);">${t.title}</div>
+                <div style="font-size:12px; color:var(--ink-muted); margin-top:2px;">${t.courseName} · <span class="mono">${srcTag}</span></div>
+              </div>
+              <span class="mono" style="font-size:12.5px; color:var(--ink-secondary);">+${t.points} б.</span>
+              <span class="sig-badge ${dueClass}" style="font-size:12px;">${PolyTrackModel.formatDueLabel(t.dueHours, t.done)}</span>
+            </div>
+          `;
+        }).join('');
+      }
+
+      feedEl.querySelectorAll('.task-row').forEach(row => {
+        row.addEventListener('click', () => {
+          const cid = row.dataset.cid;
+          const tid = row.dataset.tid;
+          const c = courses.find(x => x.id === cid);
+          if (!c) return;
+          const t = c.tasks.find(x => x.id === tid);
+          if (!t) return;
+          t.done = !t.done;
+          PolyTrackModel.saveCourses(courses);
+          renderAllLiveSurfaces();
+        });
+      });
+    }
+
+    document.querySelectorAll('#feedFilterBar button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#feedFilterBar button').forEach(b => b.classList.remove('is-active'));
+        btn.classList.add('is-active');
+        activeFeedFilter = btn.dataset.filter;
+        renderAllLiveSurfaces();
+      });
+    });
+
+    document.getElementById('externalTaskForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const input = document.getElementById('extTaskTitle');
+      const title = input.value.trim();
+      if (!title) return;
+      const cid = document.getElementById('extTaskCourse').value;
+      const due = parseInt(document.getElementById('extTaskDue').value, 10);
+      const target = courses.find(c => c.id === cid);
+      if (target) {
+        target.tasks.unshift({
+          id: 'ext-' + Date.now(),
+          title,
+          kind: 'Внешняя задача',
+          points: 12,
+          dueHours: due,
+          done: false,
+          sourceType: 'external'
+        });
+        PolyTrackModel.saveCourses(courses);
+        input.value = '';
+        renderAllLiveSurfaces();
+      }
+    });
+
+    document.getElementById('btnResetDemo').addEventListener('click', () => {
+      courses = PolyTrackModel.resetCourses();
+      renderAllLiveSurfaces();
+    });
+
+    renderAllLiveSurfaces();
+
+    /* ========================================================================
+       4. SLIDE 4 — INTERACTIVE "WHAT IF?" CALCULATOR
+       ======================================================================== */
+    const wiPreset = document.getElementById('whatIfPreset');
+    const s1 = document.getElementById('wiSlider1');
+    const s2 = document.getElementById('wiSlider2');
+    const s3 = document.getElementById('wiSlider3');
+
+    function updateWhatIf() {
+      const [base, m1, m2, m3] = wiPreset.value.split('|').map(Number);
+      s1.max = m1; if (Number(s1.value) > m1) s1.value = m1;
+      s2.max = m2; if (Number(s2.value) > m2) s2.value = m2;
+      s3.max = m3; if (Number(s3.value) > m3) s3.value = m3;
+
+      const v1 = Number(s1.value);
+      const v2 = Number(s2.value);
+      const v3 = Number(s3.value);
+      document.getElementById('wiVal1').textContent = `${v1} / ${m1} б.`;
+      document.getElementById('wiVal2').textContent = `${v2} / ${m2} б.`;
+      document.getElementById('wiVal3').textContent = `${v3} / ${m3} б.`;
+
+      const total = Math.min(100, base + v1 + v2 + v3);
+      document.getElementById('wiTotalScore').textContent = total;
+      const gauge = document.getElementById('wiGaugeFill');
+      const badge = document.getElementById('wiVerdictBadge');
+      const rec = document.getElementById('wiRecommendation');
+
+      gauge.style.width = `${total}%`;
+      if (total >= 90) {
+        gauge.style.background = 'var(--sig-ok)';
+        badge.className = 'sig-badge sig-ok';
+        badge.innerHTML = '<span class="sig-dot"></span>Автомат «Отлично»';
+        rec.textContent = 'Траектория позволяет закрыть предмет на «Отлично» автоматом до начала экзаменационной сессии.';
+      } else if (total >= 80) {
+        gauge.style.background = 'var(--poly-green)';
+        badge.className = 'sig-badge sig-ok';
+        badge.innerHTML = '<span class="sig-dot"></span>Автомат «Хорошо»';
+        rec.textContent = `Гарантирован допуск и автомат «Хорошо». До оценки «Отлично» остаётся добрать ${90 - total} б.`;
+      } else if (total >= 60) {
+        gauge.style.background = 'var(--sig-warn)';
+        badge.className = 'sig-badge sig-warn';
+        badge.innerHTML = '<span class="sig-dot"></span>Допуск к экзамену';
+        rec.textContent = `Порог допуска пройден, но для выхода на автомат не хватает ${80 - total} б. по текущим работам.`;
+      } else {
+        gauge.style.background = 'var(--sig-crit)';
+        badge.className = 'sig-badge sig-crit';
+        badge.innerHTML = '<span class="sig-dot"></span>Риск недопуска';
+        rec.textContent = `Внимание: сумма ниже порога допуска (60 б.). Необходимо добрать минимум ${60 - total} б. до зачётной недели.`;
+      }
+    }
+    wiPreset.addEventListener('change', () => {
+      const [, m1, m2, m3] = wiPreset.value.split('|').map(Number);
+      s1.value = Math.round(m1 * 0.8);
+      s2.value = Math.round(m2 * 0.8);
+      s3.value = Math.round(m3 * 0.75);
+      updateWhatIf();
+    });
+    [s1, s2, s3].forEach(el => el.addEventListener('input', updateWhatIf));
+    updateWhatIf();
+
+    /* ========================================================================
+       5. SLIDE 5 — INTERACTIVE ARCHITECTURE NODE INSPECTOR
+       ======================================================================== */
+    const ARCH_SPECS = {
+      moodle: {
+        code: 'УЗЕЛ: MOODLE REST API',
+        title: 'Шлюз интеграции с СДО dl.spbstu.ru',
+        desc: 'Чтение курсов студента, дедлайнов заданий (mod_assign), тестов (mod_quiz) и текущих оценок (gradereport_user) по стандартному токену СДО.',
+        metric: 'Read-only · Timeout 4s · HTTPS'
+      },
+      ruz: {
+        code: 'УЗЕЛ: API РУЗ СПбПУ',
+        title: 'Синхронизация с расписанием занятий',
+        desc: 'Сопоставление дедлайнов с конкретными очными парами и лабораторными практикумами вашей учебной группы в расписании Политеха.',
+        metric: 'Привязка к группе и аудитории'
+      },
+      cas: {
+        code: 'УЗЕЛ: CAS / OAUTH2 СПбПУ',
+        title: 'Единая университетская аутентификация',
+        desc: 'Бесшовный вход через единый аккаунт студента Политеха — без регистрации отдельных логинов и без передачи пароля стороннему сервису.',
+        metric: 'SSO · Zero-Password Storage'
+      },
+      worker: {
+        code: 'УЗЕЛ: ФОНОВЫЙ ВОРКЕР (FASTAPI / GO)',
+        title: 'Асинхронный сборщик обновлений СДО',
+        desc: 'Опрашивает API СДО по расписанию раз в 30–60 минут и в ночное окно, обнаруживает новые задания и изменения оценок без участия пользователя.',
+        metric: 'Интервал 30–60 мин · Rate-Limited'
+      },
+      engine: {
+        code: 'УЗЕЛ: ДВИЖОК ИНДЕКСА РИСКА',
+        title: 'Модуль расчёта «Светофора» и прогноза',
+        desc: 'Вычисляет долю закрытых работ, количество просрочек и близость контрольных точек, присваивая дисциплине зелёный, жёлтый или красный статус.',
+        metric: 'Детерминированная шкала риска'
+      },
+      notifier: {
+        code: 'УЗЕЛ: ДИСПЕТЧЕР УВЕДОМЛЕНИЙ',
+        title: 'Фильтрация приоритетов против спама',
+        desc: 'Формирует воскресный дайджест на неделю вперёд и отправляет точечные напоминания строго за 48 ч и 6 ч только по незакрытым работам.',
+        metric: '0 спам-пушей по сданным задачам'
+      },
+      pg: {
+        code: 'УЗЕЛ: POSTGRESQL',
+        title: 'Реляционное хранилище метаданных',
+        desc: 'Хранит пользовательские «внешние» задачи из чатов, настройки уведомлений, веса работ и подтверждённые старостами даты дедлайнов.',
+        metric: 'ACID · Изоляция по student_id'
+      },
+      redis: {
+        code: 'УЗЕЛ: REDIS CACHE',
+        title: 'Кэширующий слой защиты серверов вуза',
+        desc: 'Отдаёт дашборд студенту за миллисекунды из памяти, гарантируя отсутствие лавинообразных запросов к dl.spbstu.ru даже в зачётную неделю.',
+        metric: 'Latency < 50 мс · TTL 45 мин'
+      },
+      vault: {
+        code: 'УЗЕЛ: КОНТУР 152-ФЗ',
+        title: 'Шифрование токенов и минимизация данных',
+        desc: 'Временные токены СДО хранятся в зашифрованном виде (AES-256) с возможностью мгновенного отзыва студентом одной командой в боте.',
+        metric: '152-ФЗ · Токены отзываемы'
+      },
+      tma: {
+        code: 'УЗЕЛ: TELEGRAM MINI APP',
+        title: 'Полноценный интерфейс внутри Telegram',
+        desc: 'Открывается мгновенно без установки из App Store / Google Play: канбан-лента, «светофор», калькулятор «Что если?» и добавление задач.',
+        metric: 'Telegram WebApp SDK · HTTPS'
+      },
+      bot: {
+        code: 'УЗЕЛ: TELEGRAM-БОТ (AIOGRAM 3)',
+        title: 'Оперативный канал уведомлений и команд',
+        desc: 'Присылает персональные алерты о горящих рубежах, принимает внешние задачи прямо из диалога и открывает Mini App одной кнопкой.',
+        metric: 'Python · aiogram 3.15'
+      },
+      web: {
+        code: 'УЗЕЛ: ВЕБ-ДАШБОРД ДЛЯ ПК',
+        title: 'Широкоэкранный режим планирования',
+        desc: 'Удобное представление семестрового календаря на ноутбуке во время выполнения лабораторных и аналитическая панель тепловой карты для дирекций.',
+        metric: 'Единая кодовая база с Mini App'
+      }
+    };
+
+    document.querySelectorAll('.arch-node').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.arch-node').forEach(b => b.classList.remove('is-active'));
+        btn.classList.add('is-active');
+        const spec = ARCH_SPECS[btn.dataset.arch];
+        if (!spec) return;
+        document.getElementById('archSpecCode').textContent = spec.code;
+        document.getElementById('archSpecTitle').textContent = spec.title;
+        document.getElementById('archSpecDesc').textContent = spec.desc;
+        document.getElementById('archSpecMetric').textContent = spec.metric;
+      });
+    });
+
+    /* ========================================================================
+       6. SLIDE 6 — INTERACTIVE 16-WEEK STREAM HEATMAP
+       ======================================================================== */
+    let selectedWeek = 15;
+    function renderHeatmap() {
+      const grid = document.getElementById('heatmapGrid');
+      const maxCount = Math.max(...PolyTrackModel.STREAM_WEEKS.map(w => w.count));
+
+      grid.innerHTML = PolyTrackModel.STREAM_WEEKS.map(w => {
+        const hPct = Math.max(24, Math.round((w.count / maxCount) * 135));
+        let bg = 'var(--sig-ok-bg)', border = 'var(--sig-ok)', fg = 'var(--sig-ok)';
+        if (w.level === 'mid') { bg = 'var(--sig-warn-bg)'; border = 'var(--sig-warn)'; fg = 'var(--sig-warn)'; }
+        if (w.level === 'high') { bg = 'var(--sig-crit-bg)'; border = 'var(--sig-crit)'; fg = 'var(--sig-crit)'; }
+        const isSel = w.week === selectedWeek;
+
+        return `
+          <button type="button" data-week="${w.week}" style="
+            border: none; background: transparent; padding: 0; cursor: pointer;
+            display: flex; flex-direction: column; align-items: center; gap: 6px;
+          ">
+            <span class="mono" style="font-size:11px; font-weight:600; color:${fg};">${w.count}</span>
+            <div style="
+              width: 100%; height: ${hPct}px; border-radius: 6px;
+              background: ${bg};
+              border: ${isSel ? '2.5px solid var(--ink)' : `1px solid ${border}`};
+              transition: all 160ms ease;
+            "></div>
+            <span class="mono" style="font-size:11.5px; font-weight:${isSel ? '700' : '500'}; color:${isSel ? 'var(--ink)' : 'var(--ink-muted)'};">Н${w.week}</span>
+          </button>
+        `;
+      }).join('');
+
+      grid.querySelectorAll('button[data-week]').forEach(b => {
+        b.addEventListener('click', () => {
+          selectedWeek = Number(b.dataset.week);
+          renderHeatmap();
+        });
+      });
+
+      const cur = PolyTrackModel.STREAM_WEEKS.find(w => w.week === selectedWeek);
+      if (cur) {
+        document.getElementById('hmWeekCode').textContent = `НЕДЕЛЯ ${cur.week} / 16`;
+        document.getElementById('hmWeekTitle').textContent = cur.title;
+        const badge = document.getElementById('hmWeekBadge');
+        const cls = cur.level === 'low' ? 'sig-ok' : cur.level === 'mid' ? 'sig-warn' : 'sig-crit';
+        badge.className = `sig-badge ${cls}`;
+        badge.innerHTML = `<span class="sig-dot"></span>${cur.count} дедлайнов на поток`;
+        document.getElementById('hmWeekList').innerHTML = cur.details.map(d => `<li style="margin-bottom:5px;">${d}</li>`).join('');
+      }
+    }
+    renderHeatmap();
+
+    /* ========================================================================
+       7. SLIDE 7 — ANIMATED COMPARATIVE KPI DISTRIBUTION CHART
+       ======================================================================== */
+    let kpiMode = 'stage'; // 'stage' | 'cum'
+    const KPI_DATA = {
+      stage: [
+        { label: 'Нед. 1–4', asIs: 10, toBe: 18 },
+        { label: 'Нед. 5–8', asIs: 16, toBe: 24 },
+        { label: 'Нед. 9–12', asIs: 18, toBe: 24 },
+        { label: 'Нед. 13–15', asIs: 22, toBe: 20 },
+        { label: 'Зачётная нед.', asIs: 34, toBe: 14 }
+      ],
+      cum: [
+        { label: 'К нед. 4', asIs: 10, toBe: 18 },
+        { label: 'К нед. 8', asIs: 26, toBe: 42 },
+        { label: 'К нед. 12', asIs: 44, toBe: 66 },
+        { label: 'К нед. 15', asIs: 66, toBe: 86 },
+        { label: 'Сессия', asIs: 84, toBe: 96 }
+      ]
+    };
+
+    function renderKpiChart() {
+      const rows = KPI_DATA[kpiMode];
+      const maxVal = kpiMode === 'stage' ? 40 : 100;
+      const container = document.getElementById('kpiBarsContainer');
+      document.getElementById('chartHeading').textContent = kpiMode === 'stage'
+        ? 'Распределение сданных работ по этапам семестра (%)'
+        : 'Накопленная доля закрытых работ к рубежам семестра (%)';
+
+      container.innerHTML = rows.map(r => {
+        const h1 = Math.round((r.asIs / maxVal) * 210);
+        const h2 = Math.round((r.toBe / maxVal) * 210);
+        return `
+          <div style="display:flex; flex-direction:column; align-items:center; gap:10px;">
+            <div style="display:flex; align-items:flex-end; gap:10px; height:225px;">
+              <div style="display:flex; flex-direction:column; align-items:center; gap:5px;">
+                <span class="mono" style="font-size:12px; color:var(--ink-muted);">${r.asIs}%</span>
+                <div style="width:34px; height:${h1}px; background:#BFC7C0; border-radius:5px 5px 0 0; transition:height 420ms cubic-bezier(0.22,1,0.36,1);"></div>
+              </div>
+              <div style="display:flex; flex-direction:column; align-items:center; gap:5px;">
+                <span class="mono" style="font-size:12.5px; font-weight:600; color:var(--poly-green);">${r.toBe}%</span>
+                <div style="width:34px; height:${h2}px; background:var(--poly-green); border-radius:5px 5px 0 0; transition:height 480ms cubic-bezier(0.22,1,0.36,1);"></div>
+              </div>
+            </div>
+            <span style="font-size:13px; font-weight:500; color:var(--ink-secondary);">${r.label}</span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    document.getElementById('btnChartStage').addEventListener('click', () => {
+      kpiMode = 'stage';
+      document.getElementById('btnChartStage').classList.add('is-active');
+      document.getElementById('btnChartCum').classList.remove('is-active');
+      renderKpiChart();
+    });
+    document.getElementById('btnChartCum').addEventListener('click', () => {
+      kpiMode = 'cum';
+      document.getElementById('btnChartCum').classList.add('is-active');
+      document.getElementById('btnChartStage').classList.remove('is-active');
+      renderKpiChart();
+    });
+    renderKpiChart();
+
+    /* ========================================================================
+       8. SLIDE 9 — TELEGRAM BOT HANDLE & QR CODE BINDING
+       ======================================================================== */
+    function initBotLinks() {
+      const handle = (window.POLYTRACK_CONFIG && window.POLYTRACK_CONFIG.botUsername) || 'OctNekrasovBot';
+      const botUrl = `https://t.me/${handle}`;
+      document.getElementById('botHandleCaption').textContent = `@${handle}`;
+      document.getElementById('botDirectLink').href = botUrl;
+      document.getElementById('botQrImage').src =
+        `https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=4&color=111714&bgcolor=FFFFFF&data=${encodeURIComponent(botUrl)}`;
+    }
+    initBotLinks();
+
+    /* Initial hash routing (#slide-3 etc.) */
+    const match = location.hash.match(/^#slide-(\d+)$/);
+    if (match) {
+      goToSlide(parseInt(match[1], 10));
+    } else {
+      updateNavChrome();
+    }
+  </script>
+</body>
+</html>

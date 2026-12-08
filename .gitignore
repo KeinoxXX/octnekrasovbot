@@ -1,0 +1,24 @@
+# Secrets & local environment (NEVER commit BotFather tokens)
+.env
+.env.*
+!.env.example
+
+# Local databases & Python cache
+*.db
+*.sqlite
+*.sqlite3
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Agent / workspace tooling
+.agents/
+.codex/
+.frontend-slides/
+.impeccable/
+
+# OS & temporary files
+.DS_Store
+Thumbs.db
+~$*

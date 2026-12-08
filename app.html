@@ -1,0 +1,753 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Политех.Пульс — Telegram Mini App</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <link rel="stylesheet" href="./assets/fonts/fonts.css" />
+  <style>
+    :root {
+      --paper: #FAF9F5;
+      --paper-warm: #F2F2EC;
+      --surface: #FFFFFF;
+      --ink: #111714;
+      --ink-secondary: #3E4A43;
+      --ink-muted: #55625B;
+      --rule: #DCE0DA;
+      --rule-strong: #BFC7C0;
+
+      --poly-green: #165B33;
+      --poly-green-ink: #0E3F22;
+      --poly-green-tint: #E7F2EB;
+
+      --sig-ok: #157F3D;
+      --sig-ok-bg: #E7F5EC;
+      --sig-warn: #A95007;
+      --sig-warn-bg: #FDF2DF;
+      --sig-crit: #B91C1C;
+      --sig-crit-bg: #FCEAEA;
+
+      --font-serif: 'Literata', Georgia, serif;
+      --font-sans: 'Golos Text', sans-serif;
+      --font-mono: 'JetBrains Mono', monospace;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    ::selection {
+      background: var(--poly-green-tint);
+      color: var(--poly-green-ink);
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .app-shell {
+      max-width: 540px;
+      margin: 0 auto;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px));
+    }
+
+    .mono {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(250, 249, 245, 0.94);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--rule);
+      padding: 14px 18px 12px;
+    }
+
+    .brand-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-family: var(--font-serif);
+      font-weight: 600;
+      font-size: 20px;
+      letter-spacing: -0.02em;
+    }
+
+    .brand-mark {
+      width: 26px;
+      height: 26px;
+      border-radius: 6px;
+      background: var(--poly-green);
+      color: #FFFFFF;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .student-meta {
+      margin-top: 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      font-size: 12px;
+      color: var(--ink-muted);
+    }
+
+    .summary-strip {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      border-bottom: 1px solid var(--rule);
+      background: var(--surface);
+    }
+
+    .summary-cell {
+      padding: 12px 14px;
+      border-right: 1px solid var(--rule);
+    }
+    .summary-cell:last-child { border-right: none; }
+
+    .sig-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 600;
+      line-height: 1;
+      white-space: nowrap;
+    }
+    .sig-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .sig-ok { background: var(--sig-ok-bg); color: var(--sig-ok); }
+    .sig-ok .sig-dot { background: var(--sig-ok); }
+    .sig-warn { background: var(--sig-warn-bg); color: var(--sig-warn); }
+    .sig-warn .sig-dot { background: var(--sig-warn); }
+    .sig-crit { background: var(--sig-crit-bg); color: var(--sig-crit); }
+    .sig-crit .sig-dot { background: var(--sig-crit); }
+
+    .view-pane {
+      display: none;
+      padding: 16px 18px 24px;
+      flex: 1;
+    }
+    .view-pane.is-active {
+      display: block;
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--rule-strong);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+
+    .chip-row {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 14px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+    }
+
+    .chip {
+      padding: 6px 11px;
+      border-radius: 999px;
+      border: 1px solid var(--rule-strong);
+      background: var(--surface);
+      color: var(--ink-secondary);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .chip.is-active {
+      background: var(--ink);
+      border-color: var(--ink);
+      color: #FFFFFF;
+    }
+
+    .task-item {
+      display: grid;
+      grid-template-columns: 24px 1fr auto;
+      gap: 12px;
+      align-items: start;
+      padding: 13px 15px;
+      border-bottom: 1px solid var(--rule);
+      cursor: pointer;
+    }
+    .task-item:last-child { border-bottom: none; }
+    .task-item:active { background: var(--paper); }
+
+    .check-box {
+      width: 20px;
+      height: 20px;
+      margin-top: 2px;
+      border-radius: 5px;
+      border: 1.5px solid var(--rule-strong);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: transparent;
+      background: var(--surface);
+      transition: all 140ms ease;
+    }
+    .task-item.is-done .check-box {
+      background: var(--poly-green);
+      border-color: var(--poly-green);
+      color: #FFFFFF;
+    }
+    .task-item.is-done .task-name {
+      text-decoration: line-through;
+      color: var(--ink-muted);
+    }
+
+    input[type="range"].poly-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      background: var(--rule);
+    }
+    input[type="range"].poly-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: var(--poly-green);
+      border: 3px solid var(--surface);
+      box-shadow: 0 2px 6px rgba(17, 23, 20, 0.25);
+    }
+
+    .form-field {
+      margin-bottom: 14px;
+    }
+    .form-label {
+      display: block;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--ink-secondary);
+      margin-bottom: 6px;
+    }
+    .form-input, .form-select {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--rule-strong);
+      background: var(--surface);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 14px;
+    }
+    .form-input:focus-visible, .form-select:focus-visible, button:focus-visible {
+      outline: 2px solid var(--poly-green);
+      outline-offset: 2px;
+    }
+
+    .btn-primary {
+      width: 100%;
+      padding: 12px 16px;
+      border-radius: 9px;
+      border: 1px solid var(--poly-green);
+      background: var(--poly-green);
+      color: #FFFFFF;
+      font-size: 14.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-primary:active { background: var(--poly-green-ink); }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: calc(82px + env(safe-area-inset-bottom, 0px));
+      transform: translateX(-50%) translateY(16px);
+      background: var(--ink);
+      color: #FFFFFF;
+      padding: 9px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 500;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 180ms ease, transform 180ms ease;
+      z-index: 50;
+      white-space: nowrap;
+    }
+    .toast.is-visible {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Bottom Tab Bar */
+    .tabbar {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 30;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(8px);
+      border-top: 1px solid var(--rule-strong);
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+    .tabbar-inner {
+      max-width: 540px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+    }
+    .tab-btn {
+      padding: 10px 4px 9px;
+      border: none;
+      background: transparent;
+      color: var(--ink-muted);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      font-size: 11.5px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    .tab-btn.is-active {
+      color: var(--poly-green);
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand-row">
+        <div class="brand-title">
+          <span class="brand-mark">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="2 12 7 12 10 4 14 20 17 12 22 12"/></svg>
+          </span>
+          <span>Политех.Пульс</span>
+        </div>
+        <button type="button" id="btnResetApp" class="mono" style="border:1px solid var(--rule-strong); background:var(--surface); color:var(--ink-secondary); border-radius:6px; padding:5px 10px; font-size:11.5px; cursor:pointer;">
+          Сброс демо
+        </button>
+      </div>
+      <div class="student-meta">
+        <span id="tgStudentName">Студент ИКНК · гр. 5130904/30102</span>
+        <span class="mono">Неделя 11/16</span>
+      </div>
+    </header>
+
+    <!-- Live Status Summary Strip -->
+    <section class="summary-strip" aria-label="Сводка светофора">
+      <div class="summary-cell">
+        <div style="font-size:11.5px; color:var(--ink-muted);">По графику</div>
+        <div class="mono" style="font-size:18px; font-weight:600; color:var(--sig-ok); margin-top:2px;" id="sumOk">2</div>
+      </div>
+      <div class="summary-cell">
+        <div style="font-size:11.5px; color:var(--ink-muted);">Внимание</div>
+        <div class="mono" style="font-size:18px; font-weight:600; color:var(--sig-warn); margin-top:2px;" id="sumWarn">2</div>
+      </div>
+      <div class="summary-cell">
+        <div style="font-size:11.5px; color:var(--ink-muted);">Риск недопуска</div>
+        <div class="mono" style="font-size:18px; font-weight:600; color:var(--sig-crit); margin-top:2px;" id="sumCrit">1</div>
+      </div>
+    </section>
+
+    <!-- TAB 1: KANBAN / PRIORITY DEADLINES -->
+    <main class="view-pane is-active" id="pane-kanban">
+      <div class="chip-row" id="appFilterRow">
+        <button type="button" class="chip is-active" data-f="all">Все задачи</button>
+        <button type="button" class="chip" data-f="urgent">Горит ≤ 48 ч</button>
+        <button type="button" class="chip" data-f="overdue">Просрочено</button>
+        <button type="button" class="chip" data-f="external">Внешние</button>
+      </div>
+      <div class="panel" id="appTaskList"></div>
+    </main>
+
+    <!-- TAB 2: TRAFFIC LIGHT BY DISCIPLINE -->
+    <section class="view-pane" id="pane-traffic">
+      <div style="display:flex; flex-direction:column; gap:12px;" id="appTrafficCards"></div>
+    </section>
+
+    <!-- TAB 3: "WHAT IF?" CALCULATOR -->
+    <section class="view-pane" id="pane-whatif">
+      <div class="panel" style="padding: 18px;">
+        <div class="form-field">
+          <label class="form-label" for="appWiCourse">Дисциплина для расчёта</label>
+          <select id="appWiCourse" class="form-select">
+            <option value="44|18|25|15">Базы данных (текущая база: 44 б.)</option>
+            <option value="34|16|22|20">Алгоритмы и СД (текущая база: 34 б.)</option>
+            <option value="48|16|20|16">Общая физика (текущая база: 48 б.)</option>
+          </select>
+        </div>
+
+        <div style="padding: 16px; background: var(--paper); border: 1px solid var(--rule); border-radius: 10px; margin-bottom: 18px;">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <div>
+              <div style="font-size:12px; color:var(--ink-muted);">Прогноз балла</div>
+              <div class="mono" style="font-size:40px; font-weight:600; line-height:1.1; margin-top:2px;">
+                <span id="appWiScore">92</span><span style="font-size:18px; color:var(--ink-muted);"> / 100</span>
+              </div>
+            </div>
+            <span id="appWiBadge" class="sig-badge sig-ok"><span class="sig-dot"></span>Автомат «Отл.»</span>
+          </div>
+          <div style="height:10px; background:var(--rule); border-radius:999px; overflow:hidden; margin: 12px 0 6px;">
+            <div id="appWiBar" style="height:100%; width:92%; background:var(--sig-ok); transition:width 160ms ease;"></div>
+          </div>
+          <div class="mono" style="display:flex; justify-content:space-between; font-size:11.5px; color:var(--ink-muted);">
+            <span>0</span><span>60 Допуск</span><span>80 Автомат</span><span>100</span>
+          </div>
+          <div id="appWiHint" style="font-size:13px; color:var(--ink-secondary); margin-top:10px; line-height:1.42;"></div>
+        </div>
+
+        <div style="display:flex; flex-direction:column; gap:16px;">
+          <div>
+            <div style="display:flex; justify-content:space-between; font-size:13px; margin-bottom:6px;">
+              <span>Оставшаяся лабораторная работа</span>
+              <span class="mono" style="font-weight:600; color:var(--poly-green);" id="appS1Lbl">15 / 18</span>
+            </div>
+            <input type="range" class="poly-slider" id="appS1" min="0" max="18" value="15" />
+          </div>
+          <div>
+            <div style="display:flex; justify-content:space-between; font-size:13px; margin-bottom:6px;">
+              <span>Курсовой проект / РГР</span>
+              <span class="mono" style="font-weight:600; color:var(--poly-green);" id="appS2Lbl">21 / 25</span>
+            </div>
+            <input type="range" class="poly-slider" id="appS2" min="0" max="25" value="21" />
+          </div>
+          <div>
+            <div style="display:flex; justify-content:space-between; font-size:13px; margin-bottom:6px;">
+              <span>Рубежный тест в СДО</span>
+              <span class="mono" style="font-weight:600; color:var(--poly-green);" id="appS3Lbl">12 / 15</span>
+            </div>
+            <input type="range" class="poly-slider" id="appS3" min="0" max="15" value="12" />
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: ADD EXTERNAL TASK / CROWDSOURCE DEADLINE -->
+    <section class="view-pane" id="pane-add">
+      <form id="appAddForm" class="panel" style="padding: 18px;">
+        <div style="font-family:var(--font-serif); font-size:19px; font-weight:600; margin-bottom:4px;">Новая задача вне Moodle</div>
+        <div style="font-size:13px; color:var(--ink-muted); margin-bottom:16px;">Для устных заданий с лекций, задач из чата группы или краудсорсинга даты старостой</div>
+
+        <div class="form-field">
+          <label class="form-label" for="addCourse">Дисциплина</label>
+          <select id="addCourse" class="form-select">
+            <option value="db">Базы данных</option>
+            <option value="alg">Алгоритмы и структуры данных</option>
+            <option value="phys">Общая физика: Электромагнетизм</option>
+            <option value="math">Математический анализ</option>
+            <option value="hist">История России</option>
+          </select>
+        </div>
+
+        <div class="form-field">
+          <label class="form-label" for="addTitle">Формулировка задания</label>
+          <input id="addTitle" class="form-input" type="text" placeholder="Напр.: Донести протокол измерений ЛР" required />
+        </div>
+
+        <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px;">
+          <div class="form-field">
+            <label class="form-label" for="addDue">Срок сдачи</label>
+            <select id="addDue" class="form-select">
+              <option value="6">Через 6 часов</option>
+              <option value="24">Завтра (24 ч)</option>
+              <option value="48" selected>Через 48 часов</option>
+              <option value="168">Через неделю</option>
+            </select>
+          </div>
+          <div class="form-field">
+            <label class="form-label" for="addType">Тип источника</label>
+            <select id="addType" class="form-select">
+              <option value="external">Личная (чат / устно)</option>
+              <option value="crowd">Для всей группы (староста)</option>
+            </select>
+          </div>
+        </div>
+
+        <button type="submit" class="btn-primary">Сохранить и обновить «Светофор»</button>
+      </form>
+    </section>
+  </div>
+
+  <div class="toast" id="appToast" role="status" aria-live="polite"></div>
+
+  <nav class="tabbar" aria-label="Разделы Mini App">
+    <div class="tabbar-inner">
+      <button type="button" class="tab-btn is-active" data-tab="kanban">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+        <span>Дедлайны</span>
+      </button>
+      <button type="button" class="tab-btn" data-tab="traffic">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="7" y="2" width="10" height="20" rx="5"/><circle cx="12" cy="7" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="17" r="1.5"/></svg>
+        <span>Светофор</span>
+      </button>
+      <button type="button" class="tab-btn" data-tab="whatif">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
+        <span>Что если?</span>
+      </button>
+      <button type="button" class="tab-btn" data-tab="add">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="3"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+        <span>+ Задача</span>
+      </button>
+    </div>
+  </nav>
+
+  <script src="./assets/shared-data.js"></script>
+  <script>
+    const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+    if (tg) {
+      tg.ready();
+      tg.expand();
+      if (tg.initDataUnsafe && tg.initDataUnsafe.user) {
+        const u = tg.initDataUnsafe.user;
+        const fullName = [u.first_name, u.last_name].filter(Boolean).join(' ');
+        document.getElementById('tgStudentName').textContent = `${fullName} · ИКНК СПбПУ`;
+      }
+    }
+
+    function haptic(kind = 'light') {
+      try {
+        if (tg && tg.HapticFeedback) tg.HapticFeedback.impactOccurred(kind);
+      } catch (_) {}
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('appToast');
+      el.textContent = msg;
+      el.classList.add('is-visible');
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.classList.remove('is-visible'), 2200);
+    }
+
+    let courses = PolyTrackModel.loadCourses();
+    let filterMode = 'all';
+
+    function switchTab(tabId) {
+      haptic('light');
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('is-active', b.dataset.tab === tabId));
+      document.querySelectorAll('.view-pane').forEach(p => p.classList.toggle('is-active', p.id === `pane-${tabId}`));
+    }
+
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+
+    function renderMiniApp() {
+      let ok = 0, warn = 0, crit = 0;
+      const evaluated = courses.map(c => {
+        const ev = PolyTrackModel.evaluateCourse(c);
+        if (ev.status === 'ok') ok++;
+        else if (ev.status === 'warn') warn++;
+        else crit++;
+        return { course: c, ev };
+      });
+
+      document.getElementById('sumOk').textContent = ok;
+      document.getElementById('sumWarn').textContent = warn;
+      document.getElementById('sumCrit').textContent = crit;
+
+      // Render Kanban Tasks
+      const tasks = [];
+      courses.forEach(c => c.tasks.forEach(t => tasks.push({ cid: c.id, cname: c.name, ...t })));
+      tasks.sort((a, b) => (a.done !== b.done ? (a.done ? 1 : -1) : a.dueHours - b.dueHours));
+
+      const filtered = tasks.filter(t => {
+        if (filterMode === 'urgent') return !t.done && t.dueHours >= 0 && t.dueHours <= 48;
+        if (filterMode === 'overdue') return !t.done && t.dueHours < 0;
+        if (filterMode === 'external') return t.sourceType !== 'moodle';
+        return true;
+      });
+
+      const listEl = document.getElementById('appTaskList');
+      if (!filtered.length) {
+        listEl.innerHTML = `<div style="padding:32px 18px; text-align:center; color:var(--ink-muted); font-size:14px;">Нет заданий в выбранной категории.</div>`;
+      } else {
+        listEl.innerHTML = filtered.map(t => {
+          let cls = 'sig-ok';
+          if (!t.done && t.dueHours < 0) cls = 'sig-crit';
+          else if (!t.done && t.dueHours <= 48) cls = 'sig-warn';
+          const tag = t.sourceType === 'crowd' ? 'Староста' : t.sourceType === 'external' ? 'Внешняя' : 'СДО';
+
+          return `
+            <div class="task-item ${t.done ? 'is-done' : ''}" data-cid="${t.cid}" data-tid="${t.id}">
+              <span class="check-box">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>
+              </span>
+              <div>
+                <div class="task-name" style="font-size:14px; font-weight:500; line-height:1.35;">${t.title}</div>
+                <div style="font-size:11.5px; color:var(--ink-muted); margin-top:3px;">${t.cname} · <span class="mono">${tag} · +${t.points} б.</span></div>
+              </div>
+              <span class="sig-badge ${cls}">${PolyTrackModel.formatDueLabel(t.dueHours, t.done)}</span>
+            </div>
+          `;
+        }).join('');
+      }
+
+      listEl.querySelectorAll('.task-item').forEach(item => {
+        item.addEventListener('click', () => {
+          const c = courses.find(x => x.id === item.dataset.cid);
+          const t = c && c.tasks.find(x => x.id === item.dataset.tid);
+          if (!t) return;
+          t.done = !t.done;
+          haptic('medium');
+          PolyTrackModel.saveCourses(courses);
+          renderMiniApp();
+          showToast(t.done ? 'Работа отмечена сданной' : 'Статус возвращён в работу');
+        });
+      });
+
+      // Render Traffic Light Cards
+      const tcEl = document.getElementById('appTrafficCards');
+      tcEl.innerHTML = evaluated.map(({ course: c, ev }) => {
+        const cls = ev.status === 'ok' ? 'sig-ok' : ev.status === 'warn' ? 'sig-warn' : 'sig-crit';
+        const barCol = ev.status === 'ok' ? 'var(--sig-ok)' : ev.status === 'warn' ? 'var(--sig-warn)' : 'var(--sig-crit)';
+        return `
+          <div class="panel" style="padding:15px 16px;">
+            <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px;">
+              <div>
+                <div style="font-weight:600; font-size:15px;">${c.name}</div>
+                <div style="font-size:12px; color:var(--ink-muted); margin-top:2px;">${c.source} · ${c.teacher}</div>
+              </div>
+              <span class="sig-badge ${cls}"><span class="sig-dot"></span>${ev.statusLabel}</span>
+            </div>
+            <div style="height:6px; background:var(--paper-warm); border-radius:999px; overflow:hidden; margin:12px 0 8px;">
+              <div style="height:100%; width:${ev.completionPct}%; background:${barCol}; transition:width 220ms ease;"></div>
+            </div>
+            <div style="display:flex; justify-content:space-between; font-size:12px; color:var(--ink-secondary);">
+              <span>${ev.reason}</span>
+              <span class="mono" style="font-weight:600;">Рейтинг: ${ev.currentPoints}/100</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    document.querySelectorAll('#appFilterRow .chip').forEach(chip => {
+      chip.addEventListener('click', () => {
+        haptic('light');
+        document.querySelectorAll('#appFilterRow .chip').forEach(c => c.classList.remove('is-active'));
+        chip.classList.add('is-active');
+        filterMode = chip.dataset.f;
+        renderMiniApp();
+      });
+    });
+
+    document.getElementById('btnResetApp').addEventListener('click', () => {
+      courses = PolyTrackModel.resetCourses();
+      haptic('medium');
+      renderMiniApp();
+      showToast('Демо-профиль восстановлен');
+    });
+
+    // What-if calculator inside Mini App
+    const appWiCourse = document.getElementById('appWiCourse');
+    const as1 = document.getElementById('appS1');
+    const as2 = document.getElementById('appS2');
+    const as3 = document.getElementById('appS3');
+
+    function updateAppWhatIf() {
+      const [base, m1, m2, m3] = appWiCourse.value.split('|').map(Number);
+      as1.max = m1; if (Number(as1.value) > m1) as1.value = m1;
+      as2.max = m2; if (Number(as2.value) > m2) as2.value = m2;
+      as3.max = m3; if (Number(as3.value) > m3) as3.value = m3;
+
+      const v1 = Number(as1.value), v2 = Number(as2.value), v3 = Number(as3.value);
+      document.getElementById('appS1Lbl').textContent = `${v1} / ${m1}`;
+      document.getElementById('appS2Lbl').textContent = `${v2} / ${m2}`;
+      document.getElementById('appS3Lbl').textContent = `${v3} / ${m3}`;
+
+      const total = Math.min(100, base + v1 + v2 + v3);
+      document.getElementById('appWiScore').textContent = total;
+      const bar = document.getElementById('appWiBar');
+      const badge = document.getElementById('appWiBadge');
+      const hint = document.getElementById('appWiHint');
+      bar.style.width = `${total}%`;
+
+      if (total >= 90) {
+        bar.style.background = 'var(--sig-ok)';
+        badge.className = 'sig-badge sig-ok';
+        badge.innerHTML = '<span class="sig-dot"></span>Автомат «Отл.»';
+        hint.textContent = 'Хватает баллов для закрытия дисциплины автоматом на «Отлично».';
+      } else if (total >= 80) {
+        bar.style.background = 'var(--poly-green)';
+        badge.className = 'sig-badge sig-ok';
+        badge.innerHTML = '<span class="sig-dot"></span>Автомат «Хор.»';
+        hint.textContent = `Выход на автомат «Хорошо». До «Отлично» нужно ещё +${90 - total} б.`;
+      } else if (total >= 60) {
+        bar.style.background = 'var(--sig-warn)';
+        badge.className = 'sig-badge sig-warn';
+        badge.innerHTML = '<span class="sig-dot"></span>Допуск есть';
+        hint.textContent = `Допуск к сессии получен. До автомата остаётся набрать ${80 - total} б.`;
+      } else {
+        bar.style.background = 'var(--sig-crit)';
+        badge.className = 'sig-badge sig-crit';
+        badge.innerHTML = '<span class="sig-dot"></span>Недопуск';
+        hint.textContent = `Ниже порога допуска (60 б.) — не хватает минимум ${60 - total} б.`;
+      }
+    }
+    appWiCourse.addEventListener('change', updateAppWhatIf);
+    [as1, as2, as3].forEach(s => s.addEventListener('input', updateAppWhatIf));
+    updateAppWhatIf();
+
+    // Add task form + optional sync to aiogram bot via tg.sendData
+    document.getElementById('appAddForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const cid = document.getElementById('addCourse').value;
+      const title = document.getElementById('addTitle').value.trim();
+      const due = Number(document.getElementById('addDue').value);
+      const sourceType = document.getElementById('addType').value;
+      if (!title) return;
+
+      const c = courses.find(x => x.id === cid);
+      if (c) {
+        c.tasks.unshift({
+          id: 'app-' + Date.now(),
+          title,
+          kind: sourceType === 'crowd' ? 'Групповой дедлайн' : 'Внешняя задача',
+          points: 14,
+          dueHours: due,
+          done: false,
+          sourceType
+        });
+        PolyTrackModel.saveCourses(courses);
+      }
+
+      document.getElementById('addTitle').value = '';
+      haptic('medium');
+      renderMiniApp();
+      switchTab('kanban');
+      showToast(sourceType === 'crowd' ? 'Дедлайн опубликован для группы' : 'Внешняя задача добавлена');
+    });
+
+    renderMiniApp();
+  </script>
+</body>
+</html>
