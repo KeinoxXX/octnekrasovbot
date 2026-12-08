@@ -5,7 +5,6 @@ import logging
 import sys
 from pathlib import Path
 
-# Позволяет запускать как `python -m bot.main`, так и `python bot/main.py`
 ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
@@ -27,19 +26,21 @@ from aiogram.types import (
 )
 
 from bot.config import Settings, load_settings
-from bot.database import PolyTrackDB
+from bot.database import GROUP_SCHEDULE, PolyTrackDB
 from bot.keyboards import (
     BTN_ADD,
-    BTN_DEADLINES,
     BTN_NOTIFY,
+    BTN_OVERDUE,
     BTN_RESET,
-    BTN_TRAFFIC,
+    BTN_SCHEDULE,
+    BTN_SID,
     BTN_WHATIF,
     add_course_kb,
     add_due_kb,
-    deadlines_inline_kb,
     main_reply_kb,
     notify_demo_kb,
+    overdue_inline_kb,
+    schedule_days_kb,
     start_inline_kb,
     whatif_kb,
 )
@@ -64,73 +65,92 @@ def format_due(due_hours: int, is_done: bool) -> str:
     return f"через {round(due_hours / 24)} дн."
 
 
-def render_traffic_text(db: PolyTrackDB, user_id: int) -> str:
-    items = db.get_traffic_light(user_id)
-    ok = sum(1 for i in items if i["status"] == "ok")
-    warn = sum(1 for i in items if i["status"] == "warn")
-    crit = sum(1 for i in items if i["status"] == "crit")
-
+def render_schedule_text(wd: int) -> str:
+    day = next((d for d in GROUP_SCHEDULE if d["wd"] == wd), GROUP_SCHEDULE[1])
     lines = [
-        "<b>«Светофор» допуска к сессии · СПбПУ</b>",
-        f"<i>Осенний семестр · Неделя 11/16 · Норма: {ok} | Внимание: {warn} | Риск: {crit}</i>",
+        f"<b>🗓 Расписание гр. 5130901/60005 (ИКНК СПбПУ)</b>",
+        f"<i>{day['full']} · Нечётная неделя (РУЗ #45394)</i>",
         "",
     ]
-    for it in items:
-        debt_note = f", долгов: {it['overdue']}" if it["overdue"] else ""
+    for time_s, subj, teacher, place, portal in day["lessons"]:
         lines.append(
-            f"{it['icon']} <b>{html.escape(it['name'])}</b> — <code>{it['pct']}%</code>\n"
-            f"   └ {it['label']} (сдано {it['done']}/{it['total']}{debt_note} · рейтинг {it['score']}/100)"
+            f"🕒 <code>{time_s}</code> — <b>{html.escape(subj)}</b>\n"
+            f"   └ {html.escape(teacher)} · {html.escape(place)} · <code>{portal}</code>"
         )
-    lines.append("\n<i>Совет: отметьте горящие задачи в разделе «📅 Дедлайны», чтобы пересчитать статус.</i>")
     return "\n".join(lines)
 
 
-def render_deadlines_text(db: PolyTrackDB, user_id: int) -> tuple[str, list[dict]]:
-    tasks = db.get_open_and_recent_tasks(user_id, limit=7)
+def render_sid_text(db: PolyTrackDB, user_id: int) -> str:
+    items = db.get_traffic_light(user_id)
+    avg_sid = round(sum(i["score"] for i in items) / max(1, len(items)))
     lines = [
-        "<b>Единая лента дедлайнов (Moodle + внешние задачи)</b>",
-        "<i>Нажмите на задание ниже, чтобы отметить его сданным и сразу обновить «Светофор»:</i>",
+        "<b>📊 Единая ведомость СИД со всех порталов СДО</b>",
+        f"<i>Гр. 5130901/60005 · dl.spbstu · dl.phmath · dl.hum · lms | Ср. СИД: {avg_sid}/100</i>",
         "",
     ]
-    for t in tasks:
-        mark = "✅" if t["is_done"] else ("🔴" if t["due_hours"] < 0 else ("🟡" if t["due_hours"] <= 48 else "🟢"))
-        src = (
-            "краудсорсинг старост"
-            if t["source_type"] == "crowd"
-            else ("чат / устно" if t["source_type"] == "external" else "dl.spbstu.ru")
+    for it in items:
+        lines.append(
+            f"{it['icon']} <b>{html.escape(it['name'])}</b> — <code>{it['score']}/100</code>\n"
+            f"   └ <code>{it['source']}</code> · {it['control_type']} ({it['exam_date']}) · <i>{it['label']}</i>"
         )
+    lines.append("\n<i>Откройте «🚨 Просрочки», чтобы закрыть долги и сразу поднять СИД.</i>")
+    return "\n".join(lines)
+
+
+def render_overdue_text(db: PolyTrackDB, user_id: int) -> tuple[str, list[dict]]:
+    items = db.get_traffic_light(user_id)
+    risks = [i for i in items if i["overdue"] > 0 or i["score"] < 60]
+    tasks = db.get_open_and_recent_tasks(user_id, limit=7)
+
+    lines = [
+        "<b>🚨 Просрочки лаб, тестов и риски по экзаменам</b>",
+        "<i>Гр. 5130901/60005 · собрано с dl.spbstu, dl.phmath, dl.hum</i>",
+        "",
+    ]
+    if risks:
+        lines.append("<b>Риски допуска к зимней сессии:</b>")
+        for r in risks:
+            lines.append(
+                f"{r['icon']} <b>{r['control_type']}: {html.escape(r['name'])}</b> ({r['exam_date']})\n"
+                f"   └ СИД <code>{r['score']}/100</code> · просрочено: <b>{r['overdue']}</b> · <code>{r['source']}</code>"
+            )
+        lines.append("")
+
+    lines.append("<b>Нажмите на работу ниже, чтобы отметить её сданной:</b>")
+    for t in tasks[:6]:
+        mark = "✅" if t["is_done"] else ("🔴" if t["due_hours"] < 0 else ("🟡" if t["due_hours"] <= 48 else "🟢"))
         due_str = format_due(t["due_hours"], bool(t["is_done"]))
         lines.append(
             f"{mark} <b>{html.escape(t['title'])}</b> (<code>{due_str}</code>)\n"
-            f"   └ {html.escape(t['course_name'])} · +{t['points']} б. · <i>{src}</i>"
+            f"   └ {html.escape(t['course_name'])} · <code>{t['portal']}</code> · +{t['points']} б."
         )
     return "\n".join(lines), tasks
 
 
 def render_whatif_text(course_code: str, score: int) -> str:
     names = {
-        "db": "Базы данных",
-        "alg": "Алгоритмы и структуры данных",
-        "phys": "Общая физика: Электромагнетизм",
+        "alg": "Алгоритмизация и программирование (dl.spbstu.ru)",
+        "phys": "Физика (dl.phmath-spbstu.ru)",
+        "math": "Высшая математика (dl.phmath-spbstu.ru)",
     }
-    cname = names.get(course_code, "Базы данных")
+    cname = names.get(course_code, "Алгоритмизация и программирование")
     filled = round(score / 10)
     bar = "█" * filled + "░" * (10 - filled)
 
     if score >= 90:
         verdict = "🟢 <b>Автомат «Отлично»</b> — выход на экзамен не требуется."
-    elif score >= 80:
+    elif score >= 85:
         verdict = f"🟢 <b>Автомат «Хорошо»</b> — до «Отлично» остаётся +{90 - score} б."
     elif score >= 60:
-        verdict = f"🟡 <b>Допуск к экзамену получен</b> — до автомата не хватает {80 - score} б."
+        verdict = f"🟡 <b>Допуск к зимнему экзамену получен</b> — до автомата не хватает {85 - score} б."
     else:
         verdict = f"🔴 <b>Риск недопуска</b> — ниже порога 60 б. (нужно добрать минимум +{60 - score} б.)."
 
     return (
-        f"<b>Калькулятор прогноза «Что если?»</b>\n"
+        f"<b>🎛 Калькулятор прогноза СИД «Что если?»</b>\n"
         f"Дисциплина: <b>{cname}</b>\n\n"
-        f"Моделируемый итог: <code>{score} / 100</code>  <code>[{bar}]</code>\n"
-        f"Пороги кафедры: <code>60 допуск</code> · <code>80 автомат Хор.</code> · <code>90 Отл.</code>\n\n"
+        f"Моделируемый СИД: <code>{score} / 100</code>  <code>[{bar}]</code>\n"
+        f"Пороги: <code>60 допуск</code> · <code>85 автомат Хор.</code> · <code>90 Отл.</code>\n\n"
         f"{verdict}"
     )
 
@@ -139,64 +159,82 @@ def render_whatif_text(course_code: str, score: int) -> str:
 async def cmd_start(message: Message, db: PolyTrackDB, settings: Settings, state: FSMContext) -> None:
     await state.clear()
     user = message.from_user
-    full_name = user.full_name if user else "Студент СПбПУ"
+    full_name = user.full_name if user else "Студент 5130901/60005"
     uid = user.id if user else 0
     db.ensure_user_seeded(uid, full_name)
 
     items = db.get_traffic_light(uid)
-    ok = sum(1 for i in items if i["status"] == "ok")
-    warn = sum(1 for i in items if i["status"] == "warn")
-    crit = sum(1 for i in items if i["status"] == "crit")
+    avg_sid = round(sum(i["score"] for i in items) / max(1, len(items)))
+    overdue_total = sum(i["overdue"] for i in items)
 
     text = (
         f"Привет, <b>{html.escape(full_name)}</b>!\n\n"
-        "Это <b>«Политех.Пульс» (PolyTrack)</b> — интеллектуальный агрегатор учебных дедлайнов "
-        "и трекер допуска к сессии поверх СДО СПбПУ (<code>dl.spbstu.ru</code>).\n\n"
-        f"<b>Ваш демо-профиль (ИКНК · Неделя 11/16):</b>\n"
-        f"🟢 По графику: <b>{ok}</b>   🟡 Внимание: <b>{warn}</b>   🔴 Риск недопуска: <b>{crit}</b>\n\n"
-        "Выберите действие в меню ниже или откройте интерактивный <b>Telegram Mini App</b>:"
+        "Это <b>«Политех.Пульс» (PolyTrack)</b> — единый хаб для всех порталов СДО СПбПУ:\n"
+        "<code>dl.spbstu.ru</code> · <code>dl.phmath-spbstu.ru</code> · <code>dl.hum-spbstu.ru</code> · <code>lms.spbstu.ru</code>\n\n"
+        f"<b>Профиль: ИКНК · гр. 5130901/60005 (07.12–13.12.2026)</b>\n"
+        f"📊 Средний СИД: <b>{avg_sid}/100</b>   🚨 Просрочек: <b>{overdue_total}</b>\n\n"
+        "Откройте <b>Mini App</b> (внутри вкладки <i>Пары</i>, <i>СИД</i>, <i>Просрочки</i>, <i>Что если?</i>) или используйте кнопки ниже:"
     )
     await message.answer(text, reply_markup=main_reply_kb(settings))
-    await message.answer("Быстрые разделы сервиса:", reply_markup=start_inline_kb(settings))
+    await message.answer("Быстрые разделы:", reply_markup=start_inline_kb(settings))
 
 
-@router.message(Command("traffic"))
-@router.message(F.text == BTN_TRAFFIC)
-async def msg_traffic(message: Message, db: PolyTrackDB) -> None:
-    uid = message.from_user.id
-    db.ensure_user_seeded(uid, message.from_user.full_name)
-    kb = InlineKeyboardMarkup(
-        inline_keyboard=[[InlineKeyboardButton(text="📅 Перейти к горящим задачам", callback_data="nav:deadlines")]]
-    )
-    await message.answer(render_traffic_text(db, uid), reply_markup=kb)
+@router.message(Command("schedule"))
+@router.message(F.text == BTN_SCHEDULE)
+async def msg_schedule(message: Message) -> None:
+    await message.answer(render_schedule_text(2), reply_markup=schedule_days_kb(2))
 
 
-@router.callback_query(F.data == "nav:traffic")
-async def cb_traffic(call: CallbackQuery, db: PolyTrackDB) -> None:
-    uid = call.from_user.id
-    db.ensure_user_seeded(uid, call.from_user.full_name)
-    kb = InlineKeyboardMarkup(
-        inline_keyboard=[[InlineKeyboardButton(text="📅 Перейти к горящим задачам", callback_data="nav:deadlines")]]
-    )
-    await call.message.answer(render_traffic_text(db, uid), reply_markup=kb)
+@router.callback_query(F.data.startswith("sched:"))
+async def cb_schedule(call: CallbackQuery) -> None:
+    wd = int(call.data.split(":")[1])
+    text = render_schedule_text(wd)
+    try:
+        await call.message.edit_text(text, reply_markup=schedule_days_kb(wd))
+    except Exception:
+        await call.message.answer(text, reply_markup=schedule_days_kb(wd))
     await call.answer()
 
 
-@router.message(Command("deadlines"))
-@router.message(F.text == BTN_DEADLINES)
-async def msg_deadlines(message: Message, db: PolyTrackDB) -> None:
+@router.message(Command("sid"))
+@router.message(Command("traffic"))
+@router.message(F.text == BTN_SID)
+async def msg_sid(message: Message, db: PolyTrackDB) -> None:
     uid = message.from_user.id
     db.ensure_user_seeded(uid, message.from_user.full_name)
-    text, tasks = render_deadlines_text(db, uid)
-    await message.answer(text, reply_markup=deadlines_inline_kb(tasks))
+    kb = InlineKeyboardMarkup(
+        inline_keyboard=[[InlineKeyboardButton(text="🚨 Перейти к просрочкам", callback_data="nav:overdue")]]
+    )
+    await message.answer(render_sid_text(db, uid), reply_markup=kb)
 
 
-@router.callback_query(F.data == "nav:deadlines")
-async def cb_deadlines(call: CallbackQuery, db: PolyTrackDB) -> None:
+@router.callback_query(F.data == "nav:sid")
+async def cb_sid(call: CallbackQuery, db: PolyTrackDB) -> None:
     uid = call.from_user.id
     db.ensure_user_seeded(uid, call.from_user.full_name)
-    text, tasks = render_deadlines_text(db, uid)
-    await call.message.answer(text, reply_markup=deadlines_inline_kb(tasks))
+    kb = InlineKeyboardMarkup(
+        inline_keyboard=[[InlineKeyboardButton(text="🚨 Перейти к просрочкам", callback_data="nav:overdue")]]
+    )
+    await call.message.answer(render_sid_text(db, uid), reply_markup=kb)
+    await call.answer()
+
+
+@router.message(Command("overdue"))
+@router.message(Command("deadlines"))
+@router.message(F.text == BTN_OVERDUE)
+async def msg_overdue(message: Message, db: PolyTrackDB) -> None:
+    uid = message.from_user.id
+    db.ensure_user_seeded(uid, message.from_user.full_name)
+    text, tasks = render_overdue_text(db, uid)
+    await message.answer(text, reply_markup=overdue_inline_kb(tasks))
+
+
+@router.callback_query(F.data == "nav:overdue")
+async def cb_overdue(call: CallbackQuery, db: PolyTrackDB) -> None:
+    uid = call.from_user.id
+    db.ensure_user_seeded(uid, call.from_user.full_name)
+    text, tasks = render_overdue_text(db, uid)
+    await call.message.answer(text, reply_markup=overdue_inline_kb(tasks))
     await call.answer()
 
 
@@ -205,10 +243,10 @@ async def cb_toggle_task(call: CallbackQuery, db: PolyTrackDB) -> None:
     uid = call.from_user.id
     task_id = int(call.data.split(":")[1])
     updated = db.toggle_task(uid, task_id)
-    text, tasks = render_deadlines_text(db, uid)
-    await call.message.edit_text(text, reply_markup=deadlines_inline_kb(tasks))
+    text, tasks = render_overdue_text(db, uid)
+    await call.message.edit_text(text, reply_markup=overdue_inline_kb(tasks))
     if updated:
-        msg = "Отмечено сданным! Светофор обновлён." if updated["is_done"] else "Возвращено в список открытых задач."
+        msg = "Долг закрыт — СИД пересчитан!" if updated["is_done"] else "Возвращено в просрочки."
         await call.answer(msg)
     else:
         await call.answer()
@@ -220,8 +258,8 @@ async def msg_add_start(message: Message, state: FSMContext, db: PolyTrackDB) ->
     db.ensure_user_seeded(message.from_user.id, message.from_user.full_name)
     await state.set_state(AddTaskFlow.choosing_course)
     await message.answer(
-        "<b>Добавление «внешней» задачи (шаг 1 из 2)</b>\n"
-        "Выберите дисциплину, по которой преподаватель выдал задание устно или в чате группы:",
+        "<b>Добавление задачи вне Moodle (шаг 1 из 2)</b>\n"
+        "Выберите дисциплину группы <code>5130901/60005</code>:",
         reply_markup=add_course_kb(),
     )
 
@@ -231,8 +269,8 @@ async def cb_add_start(call: CallbackQuery, state: FSMContext, db: PolyTrackDB) 
     db.ensure_user_seeded(call.from_user.id, call.from_user.full_name)
     await state.set_state(AddTaskFlow.choosing_course)
     await call.message.answer(
-        "<b>Добавление «внешней» задачи (шаг 1 из 2)</b>\n"
-        "Выберите дисциплину, по которой преподаватель выдал задание устно или в чате группы:",
+        "<b>Добавление задачи вне Moodle (шаг 1 из 2)</b>\n"
+        "Выберите дисциплину группы <code>5130901/60005</code>:",
         reply_markup=add_course_kb(),
     )
     await call.answer()
@@ -246,7 +284,7 @@ async def cb_add_course(call: CallbackQuery, state: FSMContext, db: PolyTrackDB)
     await state.set_state(AddTaskFlow.entering_title)
     await call.message.edit_text(
         f"Дисциплина: <b>{html.escape(cname)}</b>\n\n"
-        "<b>Шаг 2 из 2:</b> отправьте текстом название задания (например: <i>Принести протокол измерений ЛР №5</i>):"
+        "<b>Шаг 2 из 2:</b> отправьте текстом название задания или пересдачи:"
     )
     await call.answer()
 
@@ -254,7 +292,7 @@ async def cb_add_course(call: CallbackQuery, state: FSMContext, db: PolyTrackDB)
 @router.message(AddTaskFlow.entering_title, F.text)
 async def msg_add_title(message: Message, state: FSMContext) -> None:
     title = message.text.strip()
-    if title in {BTN_TRAFFIC, BTN_DEADLINES, BTN_ADD, BTN_WHATIF, BTN_NOTIFY, BTN_RESET}:
+    if title in {BTN_SCHEDULE, BTN_SID, BTN_OVERDUE, BTN_ADD, BTN_WHATIF, BTN_NOTIFY, BTN_RESET}:
         await state.clear()
         await message.answer("Добавление задачи отменено.")
         return
@@ -262,7 +300,7 @@ async def msg_add_title(message: Message, state: FSMContext) -> None:
     await state.set_state(AddTaskFlow.choosing_due)
     await message.answer(
         f"Задание: <b>{html.escape(title)}</b>\n"
-        "Укажите срок сдачи (или опубликуйте дедлайн как староста для всей группы):",
+        "Выберите срок сдачи (или опубликуйте на всю группу 5130901/60005):",
         reply_markup=add_due_kb(),
     )
 
@@ -281,13 +319,12 @@ async def cb_add_finish(call: CallbackQuery, state: FSMContext, db: PolyTrackDB)
         due_hours=int(hours_s),
         source_type=src_type,
     )
-    mode_lbl = "Групповой дедлайн (краудсорсинг старост)" if src_type == "crowd" else "Личная внешняя задача"
+    mode_lbl = "Краудсорсинг для всей гр. 5130901/60005" if src_type == "crowd" else "Личная внешняя задача"
     await call.message.edit_text(
-        f"✅ <b>Сохранено в «Политех.Пульс»!</b>\n"
+        f"✅ <b>Сохранено в единый хаб СДО!</b>\n"
         f"• Дисциплина: <b>{html.escape(data['course_name'])}</b>\n"
         f"• Задание: <b>{html.escape(data['title'])}</b>\n"
-        f"• Режим: <i>{mode_lbl}</i>\n\n"
-        "Бот автоматически поставил напоминания за 48 ч и за 6 ч до срока."
+        f"• Режим: <i>{mode_lbl}</i>"
     )
     await call.answer("Задача добавлена")
 
@@ -295,7 +332,7 @@ async def cb_add_finish(call: CallbackQuery, state: FSMContext, db: PolyTrackDB)
 @router.message(Command("whatif"))
 @router.message(F.text == BTN_WHATIF)
 async def msg_whatif(message: Message) -> None:
-    await message.answer(render_whatif_text("db", 82), reply_markup=whatif_kb("db", 82))
+    await message.answer(render_whatif_text("alg", 68), reply_markup=whatif_kb("alg", 68))
 
 
 @router.callback_query(F.data.startswith("wi:"))
@@ -314,9 +351,8 @@ async def cb_whatif(call: CallbackQuery) -> None:
 @router.message(F.text == BTN_NOTIFY)
 async def msg_notify_menu(message: Message) -> None:
     await message.answer(
-        "<b>Демонстрация умных уведомлений «Политех.Пульс»</b>\n"
-        "Фильтр анти-спама отправляет только реальные риски и еженедельную сводку. "
-        "Нажмите кнопку ниже, чтобы получить живой пример уведомления прямо сейчас:",
+        "<b>🔔 Демонстрация умных уведомлений (гр. 5130901/60005)</b>\n"
+        "Выберите сценарий, чтобы получить живой пуш-алерт прямо сейчас:",
         reply_markup=notify_demo_kb(),
     )
 
@@ -324,46 +360,36 @@ async def msg_notify_menu(message: Message) -> None:
 @router.callback_query(F.data == "nav:notify")
 async def cb_notify_menu(call: CallbackQuery) -> None:
     await call.message.answer(
-        "<b>Демонстрация умных уведомлений «Политех.Пульс»</b>\n"
-        "Нажмите кнопку ниже, чтобы протестировать реальный пуш-алерт бота:",
+        "<b>🔔 Демонстрация умных уведомлений (гр. 5130901/60005)</b>",
         reply_markup=notify_demo_kb(),
     )
     await call.answer()
 
 
 @router.callback_query(F.data == "demo:digest")
-async def cb_demo_digest(call: CallbackQuery, db: PolyTrackDB) -> None:
-    uid = call.from_user.id
-    db.ensure_user_seeded(uid, call.from_user.full_name)
-    items = db.get_traffic_light(uid)
-    crit_names = [i["name"] for i in items if i["status"] == "crit"]
-    focus_line = (
-        f"🔴 Приоритет недели: <b>{html.escape(', '.join(crit_names))}</b> (требуется закрыть долги для допуска)."
-        if crit_names
-        else "🟢 Критических рисков недопуска на этой неделе нет!"
-    )
+async def cb_demo_digest(call: CallbackQuery) -> None:
     await call.message.answer(
-        "📬 <b>Воскресный дайджест · Неделя 12 семестра</b>\n\n"
-        f"{focus_line}\n\n"
-        "<b>План ближайших сдач (привязано к РУЗ СПбПУ):</b>\n"
-        "• Пн, 10:00 (ГЗ, ауд. 230) — <b>Базы данных</b>: ЛР №4 (осталось 6 ч)\n"
-        "• Ср, 14:00 (ФизМех) — <b>Общая физика</b>: Рубежный тест №2 (через 48 ч)\n"
-        "• Пт, 12:00 (ИКНК) — <b>Алгоритмы</b>: ЛР №4 (КМП)\n\n"
-        "<i>Сданные работы автоматически исключены из напоминаний.</i>"
+        "📬 <b>Воскресный дайджест · гр. 5130901/60005 (07.12–13.12)</b>\n\n"
+        "🔴 <b>Главный риск недели:</b> Алгоритмизация и программирование (<code>dl.spbstu.ru</code>) — 2 просроченные ЛР до зимнего экзамена.\n\n"
+        "<b>Ключевые события (привязано к РУЗ #45394):</b>\n"
+        "• Ср, 10:00 (ГЗ 186 А) — <b>Физика</b> (<code>dl.phmath</code>): защита ЛР №1.04 + СИД-тест №2\n"
+        "• Чт, 12:00 (3-й корп. 501) — <b>ОРГ</b> (<code>dl.hum</code>): сдача эссе\n"
+        "• Пт, 10:00 (3-й корп. 404а) — <b>Алгоритмизация</b> (<code>dl.spbstu</code>): защита ЛР №3–4"
     )
-    await call.answer("Воскресный дайджест отправлен")
+    await call.answer("Дайджест отправлен")
 
 
 @router.callback_query(F.data == "demo:6h")
 async def cb_demo_6h(call: CallbackQuery) -> None:
     kb = InlineKeyboardMarkup(
-        inline_keyboard=[[InlineKeyboardButton(text="📅 Открыть ленту и отметить сдачу", callback_data="nav:deadlines")]]
+        inline_keyboard=[[InlineKeyboardButton(text="🚨 Открыть просрочки и отметить сдачу", callback_data="nav:overdue")]]
     )
     await call.message.answer(
-        "⚡ <b>Точечное напоминание · До закрытия 6 часов</b>\n\n"
-        "Дисциплина: <b>Базы данных</b> (СДО ИКНК)\n"
-        "Задание: <b>ЛР №4: Нормализация до 3НФ и BCNF</b> (<code>+18 баллов</code>)\n\n"
-        "Если не загрузить отчёт до 23:59, статус предмета перейдёт из 🟡 в 🔴 зону риска.",
+        "⚡ <b>Точечный алерт · До закрытия 6 часов</b>\n\n"
+        "Портал: <code>dl.phmath-spbstu.ru</code>\n"
+        "Дисциплина: <b>Физика</b> (Андреева Т.А. / Масталиева В.А.)\n"
+        "Работа: <b>СИД-тест №2: Законы сохранения и МКТ</b> (<code>+22 б. к СИД</code>)\n\n"
+        "После сдачи итоговый СИД вырастет с 54 до 76 — откроется допуск к экзамену 19.01.",
         reply_markup=kb,
     )
     await call.answer("Алерт за 6 ч отправлен")
@@ -372,13 +398,12 @@ async def cb_demo_6h(call: CallbackQuery) -> None:
 @router.callback_query(F.data == "demo:48h")
 async def cb_demo_48h(call: CallbackQuery) -> None:
     await call.message.answer(
-        "⚠️ <b>Рубежный контроль через 48 часов</b>\n\n"
-        "Дисциплина: <b>Общая физика: Электромагнетизм</b>\n"
-        "Событие: <b>Рубежный тест №2: Уравнения Максвелла</b> (<code>+20 баллов</code>)\n"
-        "Пара в РУЗ: Среда, 14:00 · Главный учебный корпус.\n\n"
-        "<i>Вес теста составляет 24% от рейтинга допуска к экзамену.</i>"
+        "⚠️ <b>Контроль допуска к зимнему экзамену</b>\n\n"
+        "Портал: <code>dl.spbstu.ru</code> (курс #8059)\n"
+        "Дисциплина: <b>Алгоритмизация и программирование</b> (Астахов А.М., 3-й корп. 404а)\n"
+        "Осталось сдать ЛР №3 и ЛР №4 до зачётной недели, иначе экзамен 14.01 заблокирован."
     )
-    await call.answer("Рубежный сигнал отправлен")
+    await call.answer("Сигнал допуска отправлен")
 
 
 @router.message(Command("reset"))
@@ -387,26 +412,25 @@ async def msg_reset(message: Message, db: PolyTrackDB, settings: Settings, state
     await state.clear()
     db.reset_user(message.from_user.id, message.from_user.full_name)
     await message.answer(
-        "🔄 Демо-профиль студента СПбПУ восстановлен к исходному состоянию 11-й недели семестра.",
+        "🔄 Демо-профиль группы <code>5130901/60005</code> восстановлен (неделя 07.12–13.12.2026).",
         reply_markup=main_reply_kb(settings),
     )
 
 
 @router.message(F.web_app_data)
 async def handle_webapp_data(message: Message, db: PolyTrackDB) -> None:
-    """Обработка данных, отправленных напрямую из Telegram Mini App (app.html)."""
     try:
         payload = json.loads(message.web_app_data.data)
         if payload.get("action") == "add_task":
             db.add_external_task(
                 user_id=message.from_user.id,
-                course_code=payload.get("course", "db"),
+                course_code=payload.get("course", "alg"),
                 title=payload.get("title", "Новая задача"),
                 due_hours=int(payload.get("dueHours", 48)),
                 source_type=payload.get("sourceType", "external"),
             )
             await message.answer(
-                f"✅ Задача <b>{html.escape(payload.get('title', ''))}</b> синхронизирована из Mini App с базой бота!"
+                f"✅ Задача <b>{html.escape(payload.get('title', ''))}</b> синхронизирована из Mini App!"
             )
     except Exception as exc:
         logging.warning("Invalid web_app_data payload: %s", exc)
@@ -415,12 +439,13 @@ async def handle_webapp_data(message: Message, db: PolyTrackDB) -> None:
 async def configure_bot_ui(bot: Bot, settings: Settings) -> None:
     await bot.set_my_commands(
         [
-            BotCommand(command="start", description="Открыть дашборд Политех.Пульс"),
-            BotCommand(command="traffic", description="Светофор допуска по дисциплинам"),
-            BotCommand(command="deadlines", description="Горящие дедлайны и отметка сдачи"),
-            BotCommand(command="add", description="Добавить внешнюю задачу (чат/пара)"),
-            BotCommand(command="whatif", description="Калькулятор прогноза балла"),
-            BotCommand(command="notify", description="Тест умных уведомлений (дайджест / 6ч)"),
+            BotCommand(command="start", description="Единый хаб СДО (гр. 5130901/60005)"),
+            BotCommand(command="schedule", description="Расписание пар 5130901/60005 (РУЗ)"),
+            BotCommand(command="sid", description="Сводка оценок СИД со всех dl.*"),
+            BotCommand(command="overdue", description="Просрочки лаб, тестов и экзаменов"),
+            BotCommand(command="add", description="Добавить внешнюю задачу"),
+            BotCommand(command="whatif", description="Калькулятор прогноза СИД"),
+            BotCommand(command="notify", description="Тест умных уведомлений"),
             BotCommand(command="reset", description="Сбросить демо-профиль"),
         ]
     )
@@ -440,9 +465,7 @@ async def main() -> None:
     )
     settings = load_settings()
     if not settings.bot_token or "your_botfather_token" in settings.bot_token:
-        logging.error(
-            "BOT_TOKEN не задан! Создайте файл .env на основе .env.example и вставьте токен от @BotFather."
-        )
+        logging.error("BOT_TOKEN не задан в .env!")
         sys.exit(1)
 
     db = PolyTrackDB(settings.db_path)
@@ -457,7 +480,7 @@ async def main() -> None:
 
     me = await bot.get_me()
     await configure_bot_ui(bot, settings)
-    logging.info("Бот Политех.Пульс запущен: @%s (HTTPS Mini App: %s)", me.username, settings.has_https_webapp)
+    logging.info("Бот Политех.Пульс запущен: @%s (гр. 5130901/60005, HTTPS Mini App: %s)", me.username, settings.has_https_webapp)
 
     await dp.start_polling(bot)
 

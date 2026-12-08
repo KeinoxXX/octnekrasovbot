@@ -6,12 +6,14 @@ from aiogram.types import (
     WebAppInfo,
 )
 from bot.config import Settings
+from bot.database import GROUP_SCHEDULE
 
-BTN_TRAFFIC = "🚦 Светофор"
-BTN_DEADLINES = "📅 Дедлайны"
+BTN_SCHEDULE = "🗓 Пары 5130901/60005"
+BTN_SID = "📊 Оценки СИД"
+BTN_OVERDUE = "🚨 Просрочки"
 BTN_ADD = "➕ Внешняя задача"
 BTN_WHATIF = "🎛 Что если?"
-BTN_NOTIFY = "🔔 Демо-уведомления"
+BTN_NOTIFY = "🔔 Уведомления"
 BTN_RESET = "🔄 Сброс демо"
 
 
@@ -23,9 +25,9 @@ def main_reply_kb(settings: Settings) -> ReplyKeyboardMarkup:
         )
     rows.extend(
         [
-            [KeyboardButton(text=BTN_TRAFFIC), KeyboardButton(text=BTN_DEADLINES)],
-            [KeyboardButton(text=BTN_ADD), KeyboardButton(text=BTN_WHATIF)],
-            [KeyboardButton(text=BTN_NOTIFY), KeyboardButton(text=BTN_RESET)],
+            [KeyboardButton(text=BTN_SCHEDULE), KeyboardButton(text=BTN_SID)],
+            [KeyboardButton(text=BTN_OVERDUE), KeyboardButton(text=BTN_ADD)],
+            [KeyboardButton(text=BTN_WHATIF), KeyboardButton(text=BTN_NOTIFY)],
         ]
     )
     return ReplyKeyboardMarkup(keyboard=rows, resize_keyboard=True)
@@ -37,7 +39,7 @@ def start_inline_kb(settings: Settings) -> InlineKeyboardMarkup:
         rows.append(
             [
                 InlineKeyboardButton(
-                    text="📱 Запустить Политех.Пульс (Mini App)",
+                    text="📱 Запустить Единый хаб СДО (Mini App)",
                     web_app=WebAppInfo(url=settings.webapp_url),
                 )
             ]
@@ -54,22 +56,44 @@ def start_inline_kb(settings: Settings) -> InlineKeyboardMarkup:
     rows.extend(
         [
             [
-                InlineKeyboardButton(text="🚦 Мой светофор", callback_data="nav:traffic"),
-                InlineKeyboardButton(text="📅 Горящие задачи", callback_data="nav:deadlines"),
+                InlineKeyboardButton(text="🗓 Пары сегодня", callback_data="sched:2"),
+                InlineKeyboardButton(text="📊 СИД (все dl.*)", callback_data="nav:sid"),
             ],
             [
-                InlineKeyboardButton(text="🔔 Тест умных алертов", callback_data="nav:notify"),
-                InlineKeyboardButton(text="🎛 Прогноз балла", callback_data="wi:db:82"),
+                InlineKeyboardButton(text="🚨 Просрочки и долги", callback_data="nav:overdue"),
+                InlineKeyboardButton(text="🔔 Демо-алерты", callback_data="nav:notify"),
             ],
         ]
     )
     return InlineKeyboardMarkup(inline_keyboard=rows)
 
 
-def deadlines_inline_kb(tasks: list[dict]) -> InlineKeyboardMarkup:
+def schedule_days_kb(active_wd: int) -> InlineKeyboardMarkup:
+    row1 = []
+    row2 = []
+    for idx, d in enumerate(GROUP_SCHEDULE):
+        lbl = f"[{d['short']}]" if d["wd"] == active_wd else d["short"]
+        btn = InlineKeyboardButton(text=lbl, callback_data=f"sched:{d['wd']}")
+        if idx < 3:
+            row1.append(btn)
+        else:
+            row2.append(btn)
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            row1,
+            row2,
+            [
+                InlineKeyboardButton(text="📊 К оценкам СИД", callback_data="nav:sid"),
+                InlineKeyboardButton(text="🚨 Просрочки", callback_data="nav:overdue"),
+            ],
+        ]
+    )
+
+
+def overdue_inline_kb(tasks: list[dict]) -> InlineKeyboardMarkup:
     rows: list[list[InlineKeyboardButton]] = []
     for t in tasks[:6]:
-        prefix = "✅" if t["is_done"] else "⬜"
+        prefix = "✅" if t["is_done"] else "🔴" if t["due_hours"] < 0 else "⬜"
         short_title = t["title"] if len(t["title"]) <= 34 else t["title"][:31] + "..."
         rows.append(
             [
@@ -82,7 +106,7 @@ def deadlines_inline_kb(tasks: list[dict]) -> InlineKeyboardMarkup:
     rows.append(
         [
             InlineKeyboardButton(text="➕ Добавить задачу", callback_data="nav:add"),
-            InlineKeyboardButton(text="🚦 К светофору", callback_data="nav:traffic"),
+            InlineKeyboardButton(text="📊 Проверить СИД", callback_data="nav:sid"),
         ]
     )
     return InlineKeyboardMarkup(inline_keyboard=rows)
@@ -90,11 +114,12 @@ def deadlines_inline_kb(tasks: list[dict]) -> InlineKeyboardMarkup:
 
 def add_course_kb() -> InlineKeyboardMarkup:
     courses = [
-        ("db", "Базы данных"),
-        ("alg", "Алгоритмы и структуры данных"),
-        ("phys", "Общая физика"),
-        ("math", "Математический анализ"),
-        ("hist", "История России"),
+        ("alg", "Алгоритмизация (dl.spbstu)"),
+        ("phys", "Физика (dl.phmath-spbstu)"),
+        ("math", "Высшая математика (dl.phmath)"),
+        ("calg", "Компьютерная алгебра (dl.spbstu)"),
+        ("org", "Основы рос. гос-ти (dl.hum)"),
+        ("eng", "Иностранный язык (dl.hum)"),
     ]
     rows = [[InlineKeyboardButton(text=name, callback_data=f"addc:{code}")] for code, name in courses]
     return InlineKeyboardMarkup(inline_keyboard=rows)
@@ -104,12 +129,12 @@ def add_due_kb() -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(
         inline_keyboard=[
             [
-                InlineKeyboardButton(text="⚡ Через 6 ч (срочно)", callback_data="addd:6:external"),
-                InlineKeyboardButton(text="⏰ Через 48 ч", callback_data="addd:48:external"),
+                InlineKeyboardButton(text="🔴 В просрочки", callback_data="addd:-24:external"),
+                InlineKeyboardButton(text="⚡ Через 6 ч", callback_data="addd:6:external"),
             ],
             [
-                InlineKeyboardButton(text="📆 Через 5 дней", callback_data="addd:120:external"),
-                InlineKeyboardButton(text="👥 Дедлайн на группу (староста)", callback_data="addd:72:crowd"),
+                InlineKeyboardButton(text="⏰ Через 48 ч", callback_data="addd:48:external"),
+                InlineKeyboardButton(text="👥 На всю группу (староста)", callback_data="addd:72:crowd"),
             ],
         ]
     )
@@ -118,15 +143,15 @@ def add_due_kb() -> InlineKeyboardMarkup:
 def notify_demo_kb() -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(
         inline_keyboard=[
-            [InlineKeyboardButton(text="📬 Прислать воскресный дайджест", callback_data="demo:digest")],
-            [InlineKeyboardButton(text="⚡ Прислать алерт «До дедлайна 6 часов»", callback_data="demo:6h")],
-            [InlineKeyboardButton(text="⚠️ Прислать рубежный сигнал (48 часов)", callback_data="demo:48h")],
+            [InlineKeyboardButton(text="📬 Воскресный дайджест гр. 5130901/60005", callback_data="demo:digest")],
+            [InlineKeyboardButton(text="⚡ Алерт «До СИД-теста по Физике 6 часов»", callback_data="demo:6h")],
+            [InlineKeyboardButton(text="⚠️ Сигнал «Допуск к экзамену по Алгоритмизации»", callback_data="demo:48h")],
         ]
     )
 
 
 def whatif_kb(course_code: str, target_score: int) -> InlineKeyboardMarkup:
-    low = max(40, target_score - 8)
+    low = max(34, target_score - 8)
     high = min(98, target_score + 8)
     return InlineKeyboardMarkup(
         inline_keyboard=[
@@ -135,9 +160,9 @@ def whatif_kb(course_code: str, target_score: int) -> InlineKeyboardMarkup:
                 InlineKeyboardButton(text="+8 баллов", callback_data=f"wi:{course_code}:{high}"),
             ],
             [
-                InlineKeyboardButton(text="Базы данных", callback_data="wi:db:82"),
-                InlineKeyboardButton(text="Алгоритмы", callback_data="wi:alg:64"),
-                InlineKeyboardButton(text="Физика", callback_data="wi:phys:76"),
+                InlineKeyboardButton(text="Алгоритмизация", callback_data="wi:alg:68"),
+                InlineKeyboardButton(text="Физика", callback_data="wi:phys:78"),
+                InlineKeyboardButton(text="Вышмат", callback_data="wi:math:84"),
             ],
         ]
     )
