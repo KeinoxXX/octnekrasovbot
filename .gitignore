@@ -13,10 +13,14 @@ __pycache__/
 venv/
 
 # Agent / workspace tooling
+.agent/
 .agents/
 .codex/
 .frontend-slides/
 .impeccable/
+
+# Local backups (contains local .env copy — NEVER commit)
+_backup_v1/
 
 # OS & temporary files
 .DS_Store
