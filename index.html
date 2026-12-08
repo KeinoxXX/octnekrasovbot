@@ -429,6 +429,22 @@
     /* ==========================================================================
        4. NAVIGATION CHROME & SPEAKER NOTES DRAWER (Outside Fixed Stage)
        ========================================================================== */
+    :fullscreen .deck-viewport,
+    :-webkit-full-screen .deck-viewport {
+      background: var(--slide-bg);
+    }
+
+    :fullscreen .deck-stage,
+    :-webkit-full-screen .deck-stage {
+      box-shadow: none;
+    }
+
+    :fullscreen .deck-controls.is-idle,
+    :-webkit-full-screen .deck-controls.is-idle {
+      opacity: 0;
+      pointer-events: none;
+    }
+
     .deck-controls {
       position: fixed;
       left: 50%;
@@ -444,6 +460,7 @@
       border: 1px solid var(--rule-strong);
       box-shadow: 0 8px 24px rgba(17, 23, 20, 0.08);
       font-size: 13px;
+      transition: opacity 240ms ease;
     }
 
     .nav-icon-btn {
@@ -496,24 +513,6 @@
       font-weight: 600;
     }
 
-    .notes-drawer {
-      position: fixed;
-      right: 24px;
-      bottom: 68px;
-      width: 440px;
-      max-width: calc(100vw - 48px);
-      background: var(--surface);
-      border: 1px solid var(--rule-strong);
-      border-radius: 12px;
-      padding: 18px 20px;
-      box-shadow: 0 18px 42px rgba(17, 23, 20, 0.12);
-      z-index: 1001;
-      display: none;
-    }
-    .notes-drawer.is-open {
-      display: block;
-    }
-
     @media print {
       html, body { width: 1920px; height: auto; overflow: visible; background: #fff; }
       .deck-viewport { position: static; overflow: visible; background: #fff; }
@@ -530,7 +529,7 @@
         page-break-after: always;
       }
       .slide .stagger { opacity: 1 !important; transform: none !important; }
-      .deck-controls, .notes-drawer { display: none !important; }
+      .deck-controls { display: none !important; }
     }
 
     @media (prefers-reduced-motion: reduce) {
@@ -548,7 +547,7 @@
       <!-- ====================================================================
            SLIDE 1 — COVER (Academic Minimalist Journal Cover + Live Telemetry)
            ==================================================================== -->
-      <section class="slide active" data-slide="1" data-notes="Здравствуйте! Представляем проект «Политех.Пульс» (PolyTrack) — единый трекер учебных дедлайнов и «светофор» допуска к сессии поверх СДО СПбПУ. Перед вами не статичные слайды, а живой интерактивный стенд: прямо в ходе презентации мы покажем работающий функционал, калькулятор прогноза балла и связанного Telegram-бота с Mini App.">
+      <section class="slide active" data-slide="1">
         <header class="running-head">
           <div class="running-head-brand">
             <span class="brand-mark">
@@ -642,8 +641,15 @@
               </div>
             </div>
 
-            <div style="padding: 20px 22px; border: 1px solid var(--rule); border-radius: 12px; background: var(--paper-warm); font-size: 14.5px; line-height: 1.5; color: var(--ink-secondary);">
-              <strong style="color:var(--ink);">Интерактивная защита:</strong> используйте клавиши <span class="mono" style="padding:2px 6px; background:var(--surface); border:1px solid var(--rule); border-radius:4px;">←</span> <span class="mono" style="padding:2px 6px; background:var(--surface); border:1px solid var(--rule); border-radius:4px;">→</span> для переключения листов. На листах <strong>03</strong>, <strong>04</strong>, <strong>05</strong> и <strong>06</strong> работают живые инструменты системы, а на листе <strong>09</strong> — QR-код реального Telegram-бота.
+            <div style="padding: 18px 22px; border: 1px solid var(--rule); border-radius: 12px; background: var(--paper-warm); display:flex; align-items:center; justify-content:space-between; gap: 16px;">
+              <div>
+                <div style="font-size: 14.5px; font-weight: 600; color: var(--ink);">Режим показа презентации</div>
+                <div style="font-size: 13px; color: var(--ink-secondary); margin-top: 2px;">Полноэкранный масштаб 16:9 без интерфейса браузера</div>
+              </div>
+              <button class="btn-quiet" type="button" onclick="toggleFullscreen()" id="coverFsBtn">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+                <span>На весь экран</span>
+              </button>
             </div>
           </div>
         </div>
@@ -652,7 +658,7 @@
       <!-- ====================================================================
            SLIDE 2 — AS-IS PROBLEM (Editorial Ledger, Zero Card-Slop)
            ==================================================================== -->
-      <section class="slide" data-slide="2" data-notes="Рассмотрим модель «Как есть». У студента Политеха в семестре 6–8 дисциплин, а требования разбросаны по основному Moodle dl.spbstu.ru, кафедральным серверам, Google Формам и чатам. В Moodle нет сквозного ранжирования приоритетов, поэтому студент узнаёт о критической массе долгов только на зачётной неделе.">
+      <section class="slide" data-slide="2">
         <header class="running-head">
           <div class="running-head-brand">
             <span class="brand-mark"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="2 12 7 12 10 4 14 20 17 12 22 12"/></svg></span>
@@ -740,7 +746,7 @@
       <!-- ====================================================================
            SLIDE 3 — LIVE INTERACTIVE PROTOTYPE (To-Be Workspace right on slide)
            ==================================================================== -->
-      <section class="slide" data-slide="3" data-notes="А вот модель «Как будет» — и она уже работает прямо на этом слайде. Слева вы можете отфильтровать горящие задачи или добавить внешнее задание из чата группы, а справа — отметить любую лабораторную сданной и увидеть, как мгновенно пересчитывается процент выполнения и статус «Светофора» по дисциплине.">
+      <section class="slide" data-slide="3">
         <header class="running-head">
           <div class="running-head-brand">
             <span class="brand-mark"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="2 12 7 12 10 4 14 20 17 12 22 12"/></svg></span>
@@ -817,7 +823,7 @@
       <!-- ====================================================================
            SLIDE 4 — TRAFFIC LIGHT THRESHOLDS & INTERACTIVE "WHAT IF?" ENGINE
            ==================================================================== -->
-      <section class="slide" data-slide="4" data-notes="На четвёртом листе показана математика «Светофора» и живой калькулятор «Что если?». Подвигайте ползунки оставшихся работ: студент заранее видит, сколько баллов нужно набрать на лабораторной и курсовой, чтобы выйти из жёлтой зоны на гарантированный автомат.">
+      <section class="slide" data-slide="4">
         <header class="running-head">
           <div class="running-head-brand">
             <span class="brand-mark"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="2 12 7 12 10 4 14 20 17 12 22 12"/></svg></span>
@@ -935,7 +941,7 @@
       <!-- ====================================================================
            SLIDE 5 — TECHNICAL ARCHITECTURE (Interactive SVG Schematic)
            ==================================================================== -->
-      <section class="slide" data-slide="5" data-notes="Архитектура спроектирована бережно к университетским серверам. Авторизация идёт через единую учётку Политеха CAS/OAuth2, данные забираются по Moodle REST API и связываются с расписанием РУЗ. Кэш в Redis и фоновый опрос раз в 30–60 минут исключают перегрузку СДО. Кликните на любой узел схемы для просмотра спецификации.">
+      <section class="slide" data-slide="5">
         <header class="running-head">
           <div class="running-head-brand">
             <span class="brand-mark"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="2 12 7 12 10 4 14 20 17 12 22 12"/></svg></span>
@@ -1051,7 +1057,7 @@
       <!-- ====================================================================
            SLIDE 6 — STAKEHOLDERS & INTERACTIVE 16-WEEK STREAM HEATMAP
            ==================================================================== -->
-      <section class="slide" data-slide="6" data-notes="Сервис решает задачи сразу трёх сторон: студентов, преподавателей и дирекций институтов. Внизу представлена интерактивная обезличенная тепловая карта нагрузки потока на 16 недель: кликните, например, на 8-ю или 15-ю неделю, чтобы увидеть наложение контрольных точек по пяти предметам сразу.">
+      <section class="slide" data-slide="6">
         <header class="running-head">
           <div class="running-head-brand">
             <span class="brand-mark"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="2 12 7 12 10 4 14 20 17 12 22 12"/></svg></span>
@@ -1138,7 +1144,7 @@
       <!-- ====================================================================
            SLIDE 7 — KPI METRICS & ANIMATED COMPARATIVE DISTRIBUTION
            ==================================================================== -->
-      <section class="slide" data-slide="7" data-notes="Эффективность пилотного внедрения оценивается тремя конкретными KPI: регулярная вовлечённость не менее 60% студентов потока, рост доли работ, сданных до дедлайна, на 15–25%, и снижение выхода на дополнительную сессию на 10–15%. Справа можно переключить режим графика.">
+      <section class="slide" data-slide="7">
         <header class="running-head">
           <div class="running-head-brand">
             <span class="brand-mark"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="2 12 7 12 10 4 14 20 17 12 22 12"/></svg></span>
@@ -1215,7 +1221,7 @@
       <!-- ====================================================================
            SLIDE 8 — RISKS & MITIGATIONS (Engineering Invariants Ledger)
            ==================================================================== -->
-      <section class="slide" data-slide="8" data-notes="Отдельно проработаны три главных вопроса эксплуатации в университете: соответствие 152-ФЗ за счёт отказа от хранения паролей, защита серверов СДО кэшированием и редким опросом, а также краудсорсинг дедлайнов старостами там, где преподаватель не заполнил дату в Moodle.">
+      <section class="slide" data-slide="8">
         <header class="running-head">
           <div class="running-head-brand">
             <span class="brand-mark"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="2 12 7 12 10 4 14 20 17 12 22 12"/></svg></span>
@@ -1288,7 +1294,7 @@
       <!-- ====================================================================
            SLIDE 9 — PILOT ROADMAP & LIVE TELEGRAM BOT + MINI APP STAND
            ==================================================================== -->
-      <section class="slide" data-slide="9" data-notes="В заключение — трёхэтапный план запуска пилота и живой стенд проекта. Вы можете прямо сейчас навести камеру телефона на QR-код, запустить нашего Telegram-бота, проверить «Светофор», добавить задачу или нажать кнопку живого демо-уведомления. Спасибо за внимание! Готовы ответить на вопросы.">
+      <section class="slide" data-slide="9">
         <header class="running-head">
           <div class="running-head-brand">
             <span class="brand-mark"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="2 12 7 12 10 4 14 20 17 12 22 12"/></svg></span>
@@ -1362,7 +1368,7 @@
   </div>
 
   <!-- Minimal Outside-Stage Presentation Controls -->
-  <nav class="deck-controls" aria-label="Навигация по слайдам">
+  <nav class="deck-controls" id="deckControls" aria-label="Навигация по слайдам">
     <button class="nav-icon-btn" id="btnPrev" type="button" title="Предыдущий лист (←)" aria-label="Предыдущий лист">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg>
     </button>
@@ -1371,19 +1377,11 @@
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg>
     </button>
     <span style="width:1px; height:16px; background:var(--rule); margin:0 2px;"></span>
-    <button class="nav-icon-btn" id="btnNotes" type="button" title="Заметки докладчика (клавиша N)" aria-label="Заметки докладчика">
-      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>
+    <button class="nav-icon-btn" id="btnFullscreen" type="button" title="На весь экран (F)" aria-label="Полноэкранный режим">
+      <svg id="fsIconExpand" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+      <svg id="fsIconExit" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="display:none;"><polyline points="4 14 10 14 10 20"/><polyline points="20 10 14 10 14 4"/><line x1="14" y1="10" x2="21" y2="3"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
     </button>
   </nav>
-
-  <!-- Presenter Notes Drawer -->
-  <aside class="notes-drawer" id="notesDrawer" aria-live="polite">
-    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-      <span class="mono" style="font-size:12px; font-weight:600; color:var(--poly-green);">ТЕЗИСЫ ДОКЛАДЧИКА (КЛАВИША N)</span>
-      <button type="button" id="btnCloseNotes" style="border:none; background:transparent; cursor:pointer; color:var(--ink-muted); font-size:16px;">✕</button>
-    </div>
-    <div id="notesContent" style="font-size:14px; line-height:1.55; color:var(--ink-secondary);"></div>
-  </aside>
 
   <script src="./assets/shared-data.js"></script>
   <script>
@@ -1409,9 +1407,9 @@
     const dotsContainer = document.getElementById('slideDots');
     const btnPrev = document.getElementById('btnPrev');
     const btnNext = document.getElementById('btnNext');
-    const notesDrawer = document.getElementById('notesDrawer');
-    const notesContent = document.getElementById('notesContent');
+    const deckControls = document.getElementById('deckControls');
     let currentIdx = 0;
+    let idleTimer = null;
 
     slides.forEach((_, idx) => {
       const dot = document.createElement('button');
@@ -1429,9 +1427,52 @@
       Array.from(dotsContainer.children).forEach((d, i) => {
         d.classList.toggle('is-current', i === currentIdx);
       });
-      notesContent.textContent = slides[currentIdx].dataset.notes || '';
       if (currentIdx === 6) renderKpiChart();
     }
+
+    /* Fullscreen Slide Show Mode (like PowerPoint F5 / F) */
+    window.toggleFullscreen = function() {
+      const docEl = document.documentElement;
+      const isFs = document.fullscreenElement || document.webkitFullscreenElement;
+      if (!isFs) {
+        if (docEl.requestFullscreen) docEl.requestFullscreen();
+        else if (docEl.webkitRequestFullscreen) docEl.webkitRequestFullscreen();
+      } else {
+        if (document.exitFullscreen) document.exitFullscreen();
+        else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+      }
+    };
+
+    function syncFullscreenUI() {
+      const isFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+      document.getElementById('fsIconExpand').style.display = isFs ? 'none' : 'block';
+      document.getElementById('fsIconExit').style.display = isFs ? 'block' : 'none';
+      const coverBtn = document.getElementById('coverFsBtn');
+      if (coverBtn) {
+        coverBtn.querySelector('span').textContent = isFs ? 'Выйти из полного экрана' : 'На весь экран';
+      }
+      if (!isFs) {
+        deckControls.classList.remove('is-idle');
+        clearTimeout(idleTimer);
+      } else {
+        scheduleControlsHide();
+      }
+      fitStage();
+    }
+
+    function scheduleControlsHide() {
+      deckControls.classList.remove('is-idle');
+      clearTimeout(idleTimer);
+      const isFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+      if (isFs) {
+        idleTimer = setTimeout(() => deckControls.classList.add('is-idle'), 2400);
+      }
+    }
+
+    document.addEventListener('fullscreenchange', syncFullscreenUI);
+    document.addEventListener('webkitfullscreenchange', syncFullscreenUI);
+    window.addEventListener('mousemove', scheduleControlsHide, { passive: true });
+    document.getElementById('btnFullscreen').addEventListener('click', window.toggleFullscreen);
 
     window.goToSlide = function(slideNum) {
       const nextIdx = Math.max(0, Math.min(slides.length - 1, slideNum - 1));
@@ -1451,13 +1492,6 @@
     btnPrev.addEventListener('click', () => goToSlide(currentIdx));
     btnNext.addEventListener('click', () => goToSlide(currentIdx + 2));
 
-    document.getElementById('btnNotes').addEventListener('click', () => {
-      notesDrawer.classList.toggle('is-open');
-    });
-    document.getElementById('btnCloseNotes').addEventListener('click', () => {
-      notesDrawer.classList.remove('is-open');
-    });
-
     window.addEventListener('keydown', (e) => {
       const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
       if (tag === 'input' || tag === 'select' || tag === 'textarea') return;
@@ -1467,8 +1501,12 @@
       } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
         e.preventDefault();
         goToSlide(currentIdx);
-      } else if (e.key === 'n' || e.key === 'N' || e.key === 'т' || e.key === 'Т') {
-        notesDrawer.classList.toggle('is-open');
+      } else if ((e.key === 'f' || e.key === 'F' || e.key === 'а' || e.key === 'А') && !e.ctrlKey && !e.metaKey) {
+        e.preventDefault();
+        window.toggleFullscreen();
+      } else if (e.key === 'F5' && !e.ctrlKey && !e.metaKey) {
+        e.preventDefault();
+        window.toggleFullscreen();
       } else if (/^[1-9]$/.test(e.key)) {
         goToSlide(parseInt(e.key, 10));
       }
