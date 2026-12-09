@@ -257,14 +257,16 @@ class PolyTrackDB:
             sid_score = min(100, round(((c["base_earned"] + earned_pts) / max(1, c["base_earned"] + max_pts)) * 100))
             pct = round((done / total) * 100) if total else 100
 
-            if overdue >= 2 or pct < 50 or sid_score < 50:
+            is_exam = c["control_type"] == "Экзамен"
+            pass_min = 31 if is_exam else 60
+            if sid_score < pass_min or overdue >= 2 or pct < 50:
                 status = "crit"
                 icon = "🔴"
-                label = "Риск недопуска"
-            elif overdue == 1 or sid_score < 60 or urgent > 0 or pct < 80:
+                label = "Недопуск (< 31 б.)" if (is_exam and sid_score < 31) else "Риск недопуска"
+            elif overdue == 1 or (is_exam and sid_score < 60) or urgent > 0 or pct < 80:
                 status = "warn"
                 icon = "🟡"
-                label = "Есть просрочка" if overdue == 1 else "Близкий рубеж"
+                label = "Есть просрочка" if overdue == 1 else ("Допуск к экз." if is_exam and sid_score < 60 else "Близкий рубеж")
             else:
                 status = "ok"
                 icon = "🟢"

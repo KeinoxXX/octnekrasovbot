@@ -99,7 +99,10 @@ def render_sid_text(db: PolyTrackDB, user_id: int) -> str:
 
 def render_overdue_text(db: PolyTrackDB, user_id: int) -> tuple[str, list[dict]]:
     items = db.get_traffic_light(user_id)
-    risks = [i for i in items if i["overdue"] > 0 or i["score"] < 60]
+    risks = [
+        i for i in items
+        if i["overdue"] > 0 or i["score"] < (31 if i["control_type"] == "Экзамен" else 60)
+    ]
     tasks = db.get_open_and_recent_tasks(user_id, limit=7)
 
     lines = [
@@ -142,15 +145,17 @@ def render_whatif_text(course_code: str, score: int) -> str:
     elif score >= 85:
         verdict = f"🟢 <b>Автомат «Хорошо»</b> — до «Отлично» остаётся +{90 - score} б."
     elif score >= 60:
-        verdict = f"🟡 <b>Допуск к зимнему экзамену получен</b> — до автомата не хватает {85 - score} б."
+        verdict = f"🟢 <b>Уверенный допуск к экзамену</b> — порог 60 б. перекрыт, до автомата не хватает {85 - score} б."
+    elif score >= 31:
+        verdict = f"🟡 <b>Допуск к экзамену получен</b> (≥ 31 б., на экзамене можно добрать до +30 б.). До 60 б. в семестре не хватает +{60 - score} б."
     else:
-        verdict = f"🔴 <b>Риск недопуска</b> — ниже порога 60 б. (нужно добрать минимум +{60 - score} б.)."
+        verdict = f"🔴 <b>Недопуск к экзамену</b> — менее 31 б. по СИД (на экзамене можно получить максимум +30 б.). Нужно добрать минимум +{31 - score} б."
 
     return (
         f"<b>🎛 Калькулятор прогноза СИД «Что если?»</b>\n"
         f"Дисциплина: <b>{cname}</b>\n\n"
         f"Моделируемый СИД: <code>{score} / 100</code>  <code>[{bar}]</code>\n"
-        f"Пороги: <code>60 допуск</code> · <code>85 автомат Хор.</code> · <code>90 Отл.</code>\n\n"
+        f"Пороги: <code>31 допуск экз.</code> · <code>60 база</code> · <code>85 автомат</code> · <code>90 Отл.</code>\n\n"
         f"{verdict}"
     )
 

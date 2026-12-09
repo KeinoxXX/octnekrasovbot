@@ -15,7 +15,8 @@ window.POLYTRACK_CONFIG = {
   lastSyncLabel: "4 портала СДО синхронизированы · РУЗ #45394"
 };
 
-const STORAGE_KEY = "polytrack_5130901_60005_v2";
+(() => {
+const STORAGE_KEY = "polytrack_5130901_60005_v3";
 
 const PORTALS = [
   { id: "dl", label: "dl.spbstu.ru", full: "Основной СДО СПбПУ", color: "#165B33", bg: "#E7F2EB", coursesCount: 4 },
@@ -106,13 +107,13 @@ const INITIAL_COURSES = [
     teacher: "Хлопин С.В. / Астахов А.М.",
     controlType: "Экзамен",
     examDate: "14.01.2027",
-    targetPass: 60,
+    targetPass: 31,
     targetAuto: 85,
-    baseEarned: 18,
-    sidBreakdown: "ЛР 1–2: 18/20 · Тест №1: 12/15 · Практикум C++: 10/15",
+    baseEarned: 12,
+    sidBreakdown: "ЛР 1–2: 16/20 · Тест №1: 6/15 · Практикум C++: 6/15",
     tasks: [
       { id: "alg-1", title: "ЛР №1–2: Указатели и динамические массивы", kind: "Лабораторная", points: 16, dueHours: -240, done: true, sourceType: "moodle", category: "lab" },
-      { id: "alg-2", title: "ЛР №3: Рекурсия и быстрая сортировка", kind: "Лабораторная", points: 16, dueHours: -72, done: false, sourceType: "moodle", category: "lab" },
+      { id: "alg-2", title: "ЛР №3: Рекурсия и быстрая сортировка", kind: "Лабораторная", points: 22, dueHours: -72, done: false, sourceType: "moodle", category: "lab" },
       { id: "alg-3", title: "ЛР №4: Связные списки и стек (защита в 404а)", kind: "Лабораторная", points: 18, dueHours: -24, done: false, sourceType: "moodle", category: "lab" },
       { id: "alg-4", title: "Итоговый тест СИД: Алгоритмы поиска", kind: "Тест СИД", points: 16, dueHours: 36, done: false, sourceType: "moodle", category: "exam" },
       { id: "alg-5", title: "Допуск к зимнему экзамену (минимум 4 ЛР)", kind: "Экзамен / Допуск", points: 16, dueHours: 168, done: false, sourceType: "moodle", category: "exam" }
@@ -127,7 +128,7 @@ const INITIAL_COURSES = [
     teacher: "Андреева Т.А. / Масталиева В.А. / Гасумянц В.Э.",
     controlType: "Экзамен",
     examDate: "19.01.2027",
-    targetPass: 60,
+    targetPass: 31,
     targetAuto: 85,
     baseEarned: 22,
     sidBreakdown: "СИД-тест Механика: 18/20 · ЛР 1.01–1.03: 20/25 · Коллоквиум: 14/20",
@@ -147,7 +148,7 @@ const INITIAL_COURSES = [
     teacher: "Кондратьева Н.В. / Солева Н.Ю.",
     controlType: "Экзамен",
     examDate: "23.01.2027",
-    targetPass: 60,
+    targetPass: 31,
     targetAuto: 85,
     baseEarned: 24,
     sidBreakdown: "ИДЗ №1 Пределы: 18/20 · КТ №1 Производные: 19/20 · СИД-модуль 1–2: 17/20",
@@ -275,7 +276,38 @@ const STREAM_WEEKS = [
 ];
 
 function cloneDefaultCourses() {
+  if (typeof structuredClone === "function") {
+    return structuredClone(INITIAL_COURSES);
+  }
   return JSON.parse(JSON.stringify(INITIAL_COURSES));
+}
+
+function escapeHTML(str) {
+  return String(str ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function pluralRu(n, one, few, many) {
+  const abs = Math.abs(Number(n) || 0);
+  const mod100 = abs % 100;
+  const mod10 = abs % 10;
+  if (mod100 >= 11 && mod100 <= 19) return many;
+  if (mod10 === 1) return one;
+  if (mod10 >= 2 && mod10 <= 4) return few;
+  return many;
+}
+
+function controlTypeDative(controlType) {
+  const map = {
+    "Экзамен": "экзамену",
+    "Зачёт": "зачёту",
+    "Диф. зачёт": "диф. зачёту"
+  };
+  return map[controlType] || String(controlType || "сессии").toLowerCase();
 }
 
 function loadPolytrackCourses() {
@@ -320,26 +352,43 @@ function evaluateCourse(course) {
   let statusLabel = sidScore >= course.targetAuto ? "Автомат" : "Допуск по графику";
   let reason = `СИД: ${sidScore}/100 · сдано ${doneTasks} из ${totalTasks} работ`;
 
-  if (overdueTasks >= 2 || completionPct < 50 || sidScore < 50) {
+  const isExam = course.controlType === "Экзамен";
+  const passThreshold = isExam ? 31 : (course.targetPass || 60);
+
+  if (sidScore < passThreshold || overdueTasks >= 2 || completionPct < 50) {
     status = "crit";
-    statusLabel = "Риск недопуска";
-    reason = overdueTasks >= 2
-      ? `Просрочено работ: ${overdueTasks} · блокирует допуск к ${course.controlType.toLowerCase()}`
-      : `СИД ${sidScore}/100 (< 60) · требуется срочная отработка`;
-  } else if (overdueTasks === 1 || sidScore < course.targetPass || urgentTasks > 0 || completionPct < 80) {
+    statusLabel = sidScore < passThreshold ? "Недопуск" : "Риск недопуска";
+    if (sidScore < passThreshold) {
+      reason = isExam
+        ? `СИД ${sidScore}/100 (< 31) · недопуск к экзамену (на экз. макс. +30 б.)`
+        : `СИД ${sidScore}/100 (< ${passThreshold}) · недопуск к ${controlTypeDative(course.controlType)}`;
+    } else if (overdueTasks >= 2) {
+      reason = `Просрочено работ: ${overdueTasks} · риск недопуска к ${controlTypeDative(course.controlType)}`;
+    } else {
+      reason = `Сдано ${doneTasks} из ${totalTasks} работ · требуется срочная отработка`;
+    }
+  } else if (overdueTasks === 1 || (isExam && sidScore < 60) || urgentTasks > 0 || completionPct < 80) {
     status = "warn";
-    statusLabel = overdueTasks === 1 ? "Есть просрочка" : "Близкий рубеж";
-    reason = overdueTasks === 1
-      ? `1 просроченная работа · СИД ${sidScore}/100`
-      : urgentTasks > 0
-        ? `Рубеж ≤ 48 ч · СИД ${sidScore}/100`
-        : `СИД ${sidScore}/100 · осталось добрать до ${course.targetAuto} б.`;
+    statusLabel = overdueTasks === 1 ? "Есть просрочка" : (isExam && sidScore < 60 ? "Допуск (добор)" : "Близкий рубеж");
+    const remaining = Math.max(0, totalTasks - doneTasks);
+    if (overdueTasks === 1) {
+      reason = `1 просроченная работа · СИД ${sidScore}/100`;
+    } else if (isExam && sidScore < 60) {
+      reason = `Допуск к экз. есть (≥ 31 б.) · до 60 б. нужно +${60 - sidScore} б.`;
+    } else if (urgentTasks > 0) {
+      reason = `Рубеж ≤ 48 ч · СИД ${sidScore}/100`;
+    } else if (sidScore >= course.targetAuto) {
+      reason = `СИД ${sidScore}/100 · ${pluralRu(remaining, "осталась", "осталось", "осталось")} ${remaining} ${pluralRu(remaining, "работа", "работы", "работ")}`;
+    } else {
+      reason = `СИД ${sidScore}/100 · до автомата +${Math.max(1, course.targetAuto - sidScore)} б.`;
+    }
   }
 
-  let sidVerdict = "Нужно добрать до допуска";
+  let sidVerdict = isExam ? "Недопуск (< 31 б.)" : "Недопуск к зачёту";
   if (sidScore >= 90) sidVerdict = "Автомат «Отлично»";
   else if (sidScore >= course.targetAuto) sidVerdict = course.controlType === "Зачёт" ? "Зачёт автоматом" : "Автомат «Хорошо»";
-  else if (sidScore >= course.targetPass) sidVerdict = "Допуск получен";
+  else if (sidScore >= 60) sidVerdict = isExam ? "Уверенный допуск" : "Зачёт набран";
+  else if (sidScore >= passThreshold) sidVerdict = "Допуск к экзамену";
 
   return {
     totalTasks,
@@ -367,7 +416,35 @@ function formatDueLabel(dueHours, done) {
   return `Через ${days} дн.`;
 }
 
+function getWhatIfPresets(coursesList) {
+  const list = Array.isArray(coursesList) && coursesList.length ? coursesList : INITIAL_COURSES;
+  return list
+    .map(c => {
+      const ev = evaluateCourse(c);
+      const pending = c.tasks.filter(t => !t.done);
+      const totalMax = c.baseEarned + c.tasks.reduce((s, t) => s + t.points, 0);
+      const pendingSlots = pending.slice(0, 3).map(t => ({
+        title: t.title,
+        kind: t.kind,
+        maxPoints: Math.max(1, Math.round((t.points / Math.max(1, totalMax)) * 100))
+      }));
+      return {
+        id: c.id,
+        name: c.name,
+        portal: c.portal,
+        portalLabel: c.portalLabel,
+        controlType: c.controlType,
+        targetPass: c.targetPass,
+        targetAuto: c.targetAuto,
+        baseSid: ev.sidScore,
+        slots: pendingSlots
+      };
+    })
+    .filter(p => p.slots.length > 0);
+}
+
 window.PolyTrackModel = {
+  STORAGE_KEY,
   PORTALS,
   GROUP_SCHEDULE,
   STREAM_WEEKS,
@@ -376,5 +453,9 @@ window.PolyTrackModel = {
   saveCourses: savePolytrackCourses,
   resetCourses: resetPolytrackCourses,
   evaluateCourse,
-  formatDueLabel
+  formatDueLabel,
+  escapeHTML,
+  pluralRu,
+  getWhatIfPresets
 };
+})();

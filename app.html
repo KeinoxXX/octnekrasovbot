@@ -1,44 +1,137 @@
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="ru" data-theme="light">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#FAF9F5" id="metaThemeColor" />
+  <meta name="description" content="Политех.Пульс — Telegram Mini App: расписание РУЗ 5130901/60005, единая ведомость СИД со всех СДО СПбПУ, контроль просрочек и калькулятор «Что если?»." />
   <title>Политех.Пульс — Единый хаб СДО (гр. 5130901/60005)</title>
   <link rel="icon" type="image/png" href="./assets/bot_avatar.png" />
-  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <link rel="preload" href="./assets/fonts/golos-text-cyrillic-2.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="./assets/fonts/literata-cyrillic-32.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="./assets/fonts/fonts.css" />
+  <script>
+    (function loadTelegramSdkIfNeeded() {
+      const inTelegram = Boolean(
+        window.TelegramWebviewProxy ||
+        /tgWebApp/i.test(location.hash + location.search) ||
+        /Telegram/i.test(navigator.userAgent) ||
+        window.parent !== window
+      );
+      if (!inTelegram) return;
+      const s = document.createElement('script');
+      s.src = 'https://telegram.org/js/telegram-web-app.js';
+      s.async = true;
+      s.onload = () => window.dispatchEvent(new Event('polytrack:tg-ready'));
+      document.head.appendChild(s);
+    })();
+  </script>
   <style>
+    /* ==========================================================================
+       DESIGN TOKENS — Academic Minimalism (Light Paper + Polytechnic Forest Dark)
+       ========================================================================== */
+    @property --fade-start {
+      syntax: "<length>";
+      inherits: false;
+      initial-value: 0px;
+    }
+    @property --fade-end {
+      syntax: "<length>";
+      inherits: false;
+      initial-value: 0px;
+    }
+
     :root {
+      color-scheme: light;
       --paper: #FAF9F5;
       --paper-warm: #F2F2EC;
       --surface: #FFFFFF;
+      --surface-translucent: rgba(250, 249, 245, 0.94);
+      --tabbar-bg: rgba(255, 255, 255, 0.92);
       --ink: #111714;
-      --ink-secondary: #3E4A43;
-      --ink-muted: #55625B;
+      --ink-secondary: #3B4740;
+      --ink-muted: #526058;
       --rule: #DCE0DA;
       --rule-strong: #BFC7C0;
 
       --poly-green: #165B33;
       --poly-green-ink: #0E3F22;
       --poly-green-tint: #E7F2EB;
+      --focus-ring: #165B33;
 
       --sig-ok: #157F3D;
       --sig-ok-bg: #E7F5EC;
-      --sig-warn: #A95007;
+      --sig-warn: #A14C07;
       --sig-warn-bg: #FDF2DF;
       --sig-crit: #B91C1C;
       --sig-crit-bg: #FCEAEA;
 
+      --portal-dl-bg: #E7F2EB;
+      --portal-dl-fg: #14532D;
+      --portal-phmath-bg: #E8F0FE;
+      --portal-phmath-fg: #1E40AF;
+      --portal-hum-bg: #FEF0E6;
+      --portal-hum-fg: #9A3412;
+      --portal-lms-bg: #ECEFF3;
+      --portal-lms-fg: #334155;
+
+      --target-size: 40px;
       --font-serif: 'Literata', Georgia, serif;
-      --font-sans: 'Golos Text', sans-serif;
-      --font-mono: 'JetBrains Mono', monospace;
+      --font-sans: 'Golos Text', system-ui, -apple-system, sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+    }
+
+    [data-theme="dark"] {
+      color-scheme: dark;
+      --paper: #0D1F15;
+      --paper-warm: #132B1D;
+      --surface: #132B1D;
+      --surface-translucent: rgba(13, 31, 21, 0.93);
+      --tabbar-bg: rgba(15, 35, 24, 0.93);
+      --ink: #F2F7F4;
+      --ink-secondary: #C5D9CD;
+      --ink-muted: #9AB7A6;
+      --rule: #214430;
+      --rule-strong: #2E5C42;
+
+      --poly-green: #5BD68D;
+      --poly-green-ink: #0B1C12;
+      --poly-green-tint: #173B27;
+      --focus-ring: #5BD68D;
+
+      --sig-ok: #6EE7A0;
+      --sig-ok-bg: rgba(34, 197, 94, 0.16);
+      --sig-warn: #FBBF24;
+      --sig-warn-bg: rgba(245, 158, 11, 0.16);
+      --sig-crit: #FCA5A5;
+      --sig-crit-bg: rgba(239, 68, 68, 0.18);
+
+      --portal-dl-bg: rgba(91, 214, 141, 0.16);
+      --portal-dl-fg: #7CE5A6;
+      --portal-phmath-bg: rgba(96, 165, 250, 0.18);
+      --portal-phmath-fg: #93C5FD;
+      --portal-hum-bg: rgba(251, 146, 60, 0.18);
+      --portal-hum-fg: #FDBA74;
+      --portal-lms-bg: rgba(148, 163, 184, 0.18);
+      --portal-lms-fg: #CBD5E1;
+    }
+
+    @media (pointer: coarse), (max-width: 600px) {
+      :root { --target-size: 44px; }
     }
 
     *, *::before, *::after { box-sizing: border-box; }
 
     ::selection {
       background: var(--poly-green-tint);
-      color: var(--poly-green-ink);
+      color: var(--ink);
+    }
+
+    html {
+      scroll-padding-top: 112px;
+      scroll-padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+      accent-color: var(--poly-green);
+      scrollbar-color: var(--rule-strong) transparent;
     }
 
     html, body {
@@ -49,15 +142,32 @@
       color: var(--ink);
       font-family: var(--font-sans);
       -webkit-font-smoothing: antialiased;
+      overflow-wrap: break-word;
+    }
+
+    h1, h2, h3 { text-wrap: balance; margin: 0; }
+    p { text-wrap: pretty; }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+      border: 0;
     }
 
     .app-shell {
-      max-width: 560px;
+      max-width: 580px;
       margin: 0 auto;
       min-height: 100dvh;
       display: flex;
       flex-direction: column;
-      padding-bottom: calc(78px + env(safe-area-inset-bottom, 0px));
+      padding-bottom: calc(82px + env(safe-area-inset-bottom, 0px));
+      container: app / inline-size;
     }
 
     .mono {
@@ -65,21 +175,30 @@
       font-variant-numeric: tabular-nums;
     }
 
+    :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+      outline: 2.5px solid var(--focus-ring);
+      outline-offset: 2px;
+    }
+
+    /* ==========================================================================
+       HEADER & PORTAL HUB
+       ========================================================================== */
     .topbar {
       position: sticky;
       top: 0;
       z-index: 20;
-      background: rgba(250, 249, 245, 0.95);
-      backdrop-filter: blur(8px);
+      background: var(--surface-translucent);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
       border-bottom: 1px solid var(--rule);
-      padding: 12px 16px 10px;
+      padding: max(10px, env(safe-area-inset-top, 0px)) max(14px, env(safe-area-inset-right, 0px)) 10px max(14px, env(safe-area-inset-left, 0px));
     }
 
     .brand-row {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
+      gap: 8px;
     }
 
     .brand-title {
@@ -89,13 +208,15 @@
       font-family: var(--font-serif);
       font-weight: 600;
       font-size: 19px;
+      line-height: 1.15;
       letter-spacing: -0.02em;
+      color: var(--ink);
     }
 
     .brand-mark {
-      width: 26px;
-      height: 26px;
-      border-radius: 6px;
+      width: 28px;
+      height: 28px;
+      border-radius: 7px;
       border: 1px solid var(--rule-strong);
       background: #FFFFFF;
       display: inline-flex;
@@ -104,6 +225,35 @@
       flex-shrink: 0;
       overflow: hidden;
     }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .btn-ghost {
+      min-block-size: var(--target-size);
+      min-inline-size: var(--target-size);
+      padding: 0 11px;
+      border-radius: 8px;
+      border: 1px solid var(--rule-strong);
+      background: var(--surface);
+      color: var(--ink-secondary);
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      cursor: pointer;
+      transition: background 140ms ease, border-color 140ms ease, scale 120ms ease;
+    }
+    .btn-ghost:hover { border-color: var(--ink); background: var(--paper-warm); color: var(--ink); }
+    .btn-ghost:active { scale: 0.97; }
+    .btn-icon { padding: 0; width: var(--target-size); }
 
     .student-meta {
       margin-top: 6px;
@@ -115,43 +265,99 @@
       color: var(--ink-muted);
     }
 
-    /* Multi-DL Unified Hub Strip */
-    .portal-hub {
+    /* Horizontal Scrollers with Modern Scrollability Fade Hints */
+    .h-scroller {
       display: flex;
       align-items: center;
-      gap: 6px;
-      padding: 8px 16px;
+      gap: 7px;
+      overflow-x: auto;
+      overscroll-behavior-x: contain;
+      scroll-snap-type: inline proximity;
+      scroll-padding-inline: 28px;
+      --fade-size: 28px;
+      mask:
+        linear-gradient(black, black) no-clip subtract,
+        linear-gradient(to right, black, transparent) 0 0 / var(--fade-start) 100% no-repeat no-clip,
+        linear-gradient(to right, transparent, black) 100% 0 / var(--fade-end) 100% no-repeat no-clip;
+    }
+    .h-scroller::-webkit-scrollbar { height: 0; display: none; }
+
+    @supports (animation-timeline: scroll()) {
+      .h-scroller {
+        animation: reveal-fade-start linear both, hide-fade-end linear both;
+        animation-timeline: scroll(self inline);
+        animation-range: 0 var(--fade-size), calc(100% - var(--fade-size)) 100%;
+      }
+      @keyframes reveal-fade-start { to { --fade-start: var(--fade-size); } }
+      @keyframes hide-fade-end { from { --fade-end: var(--fade-size); } }
+    }
+    @supports not (animation-timeline: scroll()) {
+      .h-scroller { transition: --fade-start 180ms ease, --fade-end 180ms ease; }
+      .h-scroller.more-start { --fade-start: var(--fade-size); }
+      .h-scroller.more-end { --fade-end: var(--fade-size); }
+    }
+
+    .portal-hub {
+      padding: 8px 14px;
       background: var(--surface);
       border-bottom: 1px solid var(--rule);
-      overflow-x: auto;
     }
 
     .portal-pill {
       display: inline-flex;
       align-items: center;
       gap: 5px;
-      padding: 3px 8px;
+      padding: 4px 9px;
       border-radius: 6px;
       font-family: var(--font-mono);
       font-size: 11px;
       font-weight: 600;
       white-space: nowrap;
       border: 1px solid transparent;
+      flex: none;
+      scroll-snap-align: start;
+    }
+    button.portal-pill {
+      min-block-size: var(--target-size);
+      cursor: pointer;
+      transition: border-color 140ms ease, scale 120ms ease;
+    }
+    button.portal-pill:hover { border-color: currentColor; }
+    button.portal-pill:active { scale: 0.97; }
+    button.portal-pill[aria-pressed="true"] {
+      border-color: currentColor;
+      box-shadow: inset 0 0 0 1px currentColor;
     }
 
+    .portal-dl { background: var(--portal-dl-bg); color: var(--portal-dl-fg); }
+    .portal-phmath { background: var(--portal-phmath-bg); color: var(--portal-phmath-fg); }
+    .portal-hum { background: var(--portal-hum-bg); color: var(--portal-hum-fg); }
+    .portal-lms { background: var(--portal-lms-bg); color: var(--portal-lms-fg); }
+
+    /* Live Summary KPI Strip */
     .summary-strip {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
       border-bottom: 1px solid var(--rule);
       background: var(--surface);
     }
-
     .summary-cell {
       padding: 10px 12px;
       border-right: 1px solid var(--rule);
+      background: transparent;
+      border-top: none;
+      border-bottom: none;
+      border-left: none;
+      text-align: left;
+      cursor: pointer;
+      transition: background 140ms ease;
     }
     .summary-cell:last-child { border-right: none; }
+    .summary-cell:hover { background: var(--paper-warm); }
+    .summary-label { font-size: 11.5px; color: var(--ink-muted); }
+    .summary-value { font-size: 18px; font-weight: 600; margin-top: 2px; }
 
+    /* Calibrated Signal Badges */
     .sig-badge {
       display: inline-flex;
       align-items: center;
@@ -160,7 +366,7 @@
       border-radius: 999px;
       font-size: 11.5px;
       font-weight: 600;
-      line-height: 1;
+      line-height: 1.1;
       white-space: nowrap;
     }
     .sig-dot {
@@ -176,19 +382,36 @@
     .sig-crit { background: var(--sig-crit-bg); color: var(--sig-crit); }
     .sig-crit .sig-dot { background: var(--sig-crit); }
 
-    @keyframes paneEnter {
-      from { opacity: 0; transform: translateY(6px); }
-      to { opacity: 1; transform: translateY(0); }
+    /* ==========================================================================
+       TAB PANELS (hidden="until-found" safe: styling on inner wrapper only!)
+       ========================================================================== */
+    .views-stack {
+      flex: 1;
+      display: block;
+      min-width: 0;
+      width: 100%;
+    }
+    .view-pane {
+      min-width: 0;
+      width: 100%;
+    }
+    .view-pane[hidden] {
+      pointer-events: none;
+    }
+    .pane-inner {
+      padding: 14px 14px 24px;
+      min-width: 0;
+      max-width: 100%;
     }
 
-    .view-pane {
-      display: none;
-      padding: 14px 16px 24px;
-      flex: 1;
-    }
-    .view-pane.is-active {
-      display: block;
-      animation: paneEnter 220ms cubic-bezier(0.22, 1, 0.36, 1);
+    @media (prefers-reduced-motion: no-preference) {
+      @keyframes paneEnter {
+        from { opacity: 0; translate: 0 6px; }
+        to { opacity: 1; translate: 0 0; }
+      }
+      .view-pane:not([hidden]) .pane-inner {
+        animation: paneEnter 200ms cubic-bezier(0.22, 1, 0.36, 1);
+      }
     }
 
     .panel {
@@ -196,185 +419,451 @@
       border: 1px solid var(--rule-strong);
       border-radius: 13px;
       overflow: hidden;
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.92);
     }
 
-    .chip-row {
+    .section-header {
+      margin: 0 0 10px;
       display: flex;
-      gap: 6px;
-      margin-bottom: 12px;
-      overflow-x: auto;
-      padding-bottom: 2px;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+    }
+    .section-heading {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink-muted);
+      letter-spacing: -0.005em;
+    }
+    .section-meta {
+      font-size: 12px;
+      color: var(--ink-muted);
+      white-space: nowrap;
     }
 
+    /* Filter Chips (Accessible >= 40-44px height) */
+    .chip-row {
+      margin-bottom: 12px;
+      padding: 2px 0 4px;
+    }
     .chip {
-      padding: 6px 11px;
+      min-block-size: var(--target-size);
+      padding: 0 13px;
       border-radius: 999px;
       border: 1px solid var(--rule-strong);
       background: var(--surface);
       color: var(--ink-secondary);
-      font-size: 12px;
+      font-size: 12.5px;
       font-weight: 500;
       cursor: pointer;
       white-space: nowrap;
+      flex: none;
+      scroll-snap-align: start;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background 140ms ease, border-color 140ms ease, color 140ms ease, scale 120ms ease;
     }
+    .chip:hover { border-color: var(--ink); color: var(--ink); }
+    .chip:active { scale: 0.97; }
+    .chip[aria-pressed="true"],
     .chip.is-active {
       background: var(--ink);
       border-color: var(--ink);
-      color: #FFFFFF;
+      color: var(--paper);
     }
 
-    .section-title {
-      font-size: 12.5px;
-      font-weight: 600;
-      color: var(--ink-muted);
-      margin: 0 0 8px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
-
+    /* Schedule Rows */
     .lesson-row {
       display: grid;
-      grid-template-columns: 78px 1fr;
+      grid-template-columns: 74px minmax(0, 1fr);
       gap: 12px;
       padding: 13px 14px;
       border-bottom: 1px solid var(--rule);
     }
     .lesson-row:last-child { border-bottom: none; }
+    .lesson-title {
+      font-size: 14.5px;
+      font-weight: 600;
+      color: var(--ink);
+      line-height: 1.3;
+    }
+    .lesson-link {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--poly-green);
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 6px;
+      border-radius: 6px;
+    }
+    .lesson-link:hover { text-decoration: underline; text-decoration-thickness: 1.5px; }
 
+    /* Native Semantic <progress> (Modern Web Guidance) */
+    progress.sid-progress {
+      appearance: none;
+      -webkit-appearance: none;
+      display: block;
+      width: 100%;
+      height: 7px;
+      border: 0 solid;
+      border-radius: 999px;
+      background: var(--paper-warm);
+      overflow: clip;
+      --bar-fill: var(--sig-ok);
+    }
+    progress.sid-progress.is-warn { --bar-fill: var(--sig-warn); }
+    progress.sid-progress.is-crit { --bar-fill: var(--sig-crit); }
+    progress.sid-progress.is-poly { --bar-fill: var(--poly-green); }
+    progress.sid-progress.is-tall { height: 10px; }
+
+    progress.sid-progress::-webkit-progress-bar { background: transparent; }
+    progress.sid-progress::-webkit-progress-value {
+      background: var(--bar-fill);
+      border-radius: 999px;
+      transition: inline-size 260ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    progress.sid-progress::-moz-progress-bar {
+      background: var(--bar-fill);
+      border-radius: 999px;
+      transition: inline-size 260ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* SID Card & Details Disclosure */
+    .sid-card { padding: 14px 15px; }
+    .sid-card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+    }
+    .sid-card-title {
+      font-weight: 600;
+      font-size: 14.5px;
+      line-height: 1.3;
+      color: var(--ink);
+    }
+    .sid-card-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid var(--rule);
+      flex-wrap: wrap;
+    }
+    .mini-link-btn {
+      min-block-size: var(--target-size);
+      padding: 0 11px;
+      border-radius: 7px;
+      border: 1px solid var(--rule-strong);
+      background: var(--paper);
+      color: var(--ink-secondary);
+      font-size: 12px;
+      font-weight: 500;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      cursor: pointer;
+      transition: border-color 140ms ease, color 140ms ease;
+    }
+    .mini-link-btn:hover { border-color: var(--poly-green); color: var(--poly-green); }
+
+    details.course-tasks {
+      margin-top: 10px;
+      border-top: 1px solid var(--rule);
+      padding-top: 8px;
+    }
+    details.course-tasks > summary {
+      list-style: none;
+      cursor: pointer;
+      min-block-size: 36px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--ink-secondary);
+    }
+    details.course-tasks > summary::-webkit-details-marker { display: none; }
+    details.course-tasks[open] > summary .chev { rotate: 180deg; }
+    .chev { transition: rotate 180ms ease; }
+
+    /* Keyboard-Accessible Task Checkbox Row (<button role="checkbox">) */
     .task-item {
+      width: 100%;
+      min-block-size: 52px;
+      border: none;
+      background: transparent;
+      text-align: left;
+      font-family: inherit;
+      color: inherit;
       display: grid;
-      grid-template-columns: 24px 1fr auto;
+      grid-template-columns: 24px minmax(0, 1fr) auto;
       gap: 10px;
       align-items: start;
       padding: 12px 14px;
       border-bottom: 1px solid var(--rule);
       cursor: pointer;
+      transition: background 140ms ease;
     }
     .task-item:last-child { border-bottom: none; }
+    .task-item:hover { background: var(--paper-warm); }
     .task-item:active { background: var(--paper); }
 
     .check-box {
-      width: 20px;
-      height: 20px;
-      margin-top: 2px;
-      border-radius: 5px;
+      width: 22px;
+      height: 22px;
+      margin-top: 1px;
+      border-radius: 6px;
       border: 1.5px solid var(--rule-strong);
       display: inline-flex;
       align-items: center;
       justify-content: center;
       color: transparent;
       background: var(--surface);
-      transition: all 140ms ease;
+      transition: background 140ms ease, border-color 140ms ease, color 140ms ease;
     }
-    .task-item.is-done .check-box {
+    .task-item[aria-checked="true"] .check-box {
       background: var(--poly-green);
       border-color: var(--poly-green);
-      color: #FFFFFF;
+      color: var(--poly-green-ink);
     }
-    .task-item.is-done .task-name {
+    [data-theme="light"] .task-item[aria-checked="true"] .check-box { color: #FFFFFF; }
+    .task-item[aria-checked="true"] .task-name {
       text-decoration: line-through;
       color: var(--ink-muted);
     }
 
+    /* Sliders with accessible 44px touch target hit area */
+    .slider-block {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .slider-label-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 10px;
+      font-size: 13px;
+    }
     input[type="range"].poly-slider {
       -webkit-appearance: none;
       appearance: none;
       width: 100%;
-      height: 6px;
+      height: var(--target-size);
+      background: transparent;
+      cursor: pointer;
+      margin: 0;
+    }
+    input[type="range"].poly-slider::-webkit-slider-runnable-track {
+      height: 7px;
+      border-radius: 999px;
+      background: linear-gradient(
+        to right,
+        var(--poly-green) 0%,
+        var(--poly-green) var(--pct, 50%),
+        var(--rule) var(--pct, 50%),
+        var(--rule) 100%
+      );
+    }
+    input[type="range"].poly-slider::-moz-range-track {
+      height: 7px;
       border-radius: 999px;
       background: var(--rule);
+    }
+    input[type="range"].poly-slider::-moz-range-progress {
+      height: 7px;
+      border-radius: 999px;
+      background: var(--poly-green);
     }
     input[type="range"].poly-slider::-webkit-slider-thumb {
       -webkit-appearance: none;
       appearance: none;
-      width: 22px;
-      height: 22px;
+      width: 24px;
+      height: 24px;
+      margin-top: -8.5px;
       border-radius: 50%;
       background: var(--poly-green);
       border: 3px solid var(--surface);
-      box-shadow: 0 2px 6px rgba(17, 23, 20, 0.25);
+      box-shadow: 0 2px 6px rgba(17, 23, 20, 0.28);
+      transition: scale 130ms ease;
+    }
+    input[type="range"].poly-slider::-moz-range-thumb {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: var(--poly-green);
+      border: 3px solid var(--surface);
+      box-shadow: 0 2px 6px rgba(17, 23, 20, 0.28);
+    }
+    input[type="range"].poly-slider:active::-webkit-slider-thumb { scale: 1.12; }
+
+    /* Gauge with 60 / 85 Threshold Ticks */
+    .gauge-wrap {
+      position: relative;
+      margin: 12px 0 7px;
+    }
+    .gauge-tick {
+      position: absolute;
+      top: -2px;
+      bottom: -2px;
+      width: 1.5px;
+      background: var(--ink-muted);
+      opacity: 0.45;
+      pointer-events: none;
     }
 
-    .form-field { margin-bottom: 13px; }
+    /* Forms (16px prevents iOS auto-zoom; :user-invalid only after interaction) */
+    .form-field { margin-bottom: 14px; }
     .form-label {
       display: block;
-      font-size: 12.5px;
+      font-size: 13px;
       font-weight: 600;
       color: var(--ink-secondary);
-      margin-bottom: 5px;
+      margin-bottom: 6px;
     }
     .form-input, .form-select {
       width: 100%;
+      min-block-size: var(--target-size);
       padding: 10px 12px;
-      border-radius: 8px;
+      border-radius: 9px;
       border: 1px solid var(--rule-strong);
       background: var(--surface);
       color: var(--ink);
       font-family: inherit;
-      font-size: 14px;
+      font-size: 16px;
+      line-height: 1.3;
+      transition: border-color 140ms ease;
     }
-    .form-input:focus-visible, .form-select:focus-visible, button:focus-visible {
-      outline: 2px solid var(--poly-green);
-      outline-offset: 2px;
+    .form-input:not([type="range"]):user-invalid {
+      border-color: var(--sig-crit);
+    }
+    .form-error {
+      display: none;
+      margin-top: 5px;
+      font-size: 12px;
+      color: var(--sig-crit);
+    }
+    .form-field:has(.form-input:user-invalid) .form-error {
+      display: block;
+    }
+
+    .form-grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    @container app (inline-size < 360px) {
+      .form-grid-2 { grid-template-columns: 1fr; }
     }
 
     .btn-primary {
       width: 100%;
+      min-block-size: 46px;
       padding: 12px 16px;
-      border-radius: 9px;
+      border-radius: 10px;
       border: 1px solid var(--poly-green);
       background: var(--poly-green);
       color: #FFFFFF;
-      font-size: 14px;
+      font-family: inherit;
+      font-size: 15px;
       font-weight: 600;
       cursor: pointer;
+      transition: opacity 140ms ease, scale 120ms ease;
     }
-    .btn-primary:active { background: var(--poly-green-ink); }
+    [data-theme="dark"] .btn-primary { color: #0B1C12; }
+    .btn-primary:hover { opacity: 0.92; }
+    .btn-primary:active { scale: 0.985; }
 
+    /* Toast with Undo Action */
     .toast {
       position: fixed;
       left: 50%;
       bottom: calc(84px + env(safe-area-inset-bottom, 0px));
-      transform: translateX(-50%) translateY(16px);
+      translate: -50% 16px;
       background: var(--ink);
-      color: #FFFFFF;
-      padding: 9px 15px;
+      color: var(--paper);
+      padding: 9px 14px;
       border-radius: 999px;
-      font-size: 12.5px;
+      font-size: 13px;
       font-weight: 500;
       opacity: 0;
       pointer-events: none;
-      transition: opacity 180ms ease, transform 180ms ease;
+      transition: opacity 180ms ease, translate 180ms ease;
       z-index: 50;
-      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      max-width: calc(100vw - 24px);
     }
     .toast.is-visible {
       opacity: 1;
-      transform: translateX(-50%) translateY(0);
+      translate: -50% 0;
+      pointer-events: auto;
+    }
+    .toast-undo {
+      border: 1px solid currentColor;
+      background: transparent;
+      color: inherit;
+      border-radius: 999px;
+      padding: 4px 10px;
+      min-block-size: 30px;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
     }
 
-    /* Bottom 5-Tab Navigation Bar */
+    /* Native Light-Dismiss Confirmation Dialog */
+    dialog.poly-dialog {
+      max-width: min(360px, calc(100vw - 32px));
+      width: 100%;
+      padding: 20px;
+      border-radius: 14px;
+      border: 1px solid var(--rule-strong);
+      background: var(--surface);
+      color: var(--ink);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.22);
+    }
+    dialog.poly-dialog::backdrop {
+      background: rgba(16, 22, 19, 0.45);
+      backdrop-filter: blur(4px);
+    }
+    .dialog-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 18px;
+    }
+
+    /* Bottom 5-Tab Navigation Bar (WCAG 1.4.1 non-color active indicator) */
     .tabbar {
       position: fixed;
       left: 0;
       right: 0;
       bottom: 0;
       z-index: 30;
-      background: rgba(255, 255, 255, 0.88);
+      background: var(--tabbar-bg);
       backdrop-filter: blur(14px) saturate(140%);
       -webkit-backdrop-filter: blur(14px) saturate(140%);
       border-top: 1px solid var(--rule-strong);
       padding-bottom: env(safe-area-inset-bottom, 0px);
+      padding-left: env(safe-area-inset-left, 0px);
+      padding-right: env(safe-area-inset-right, 0px);
     }
     .tabbar-inner {
-      max-width: 560px;
+      max-width: 580px;
       margin: 0 auto;
       display: grid;
       grid-template-columns: repeat(5, 1fr);
     }
     .tab-btn {
+      min-block-size: 56px;
       padding: 9px 2px 8px;
       border: none;
       background: transparent;
@@ -382,22 +871,33 @@
       display: flex;
       flex-direction: column;
       align-items: center;
+      justify-content: center;
       gap: 3px;
+      font-family: inherit;
       font-size: 11px;
       font-weight: 500;
       cursor: pointer;
       position: relative;
+      transition: color 140ms ease;
     }
-    .tab-btn.is-active {
+    .tab-btn:hover { color: var(--ink); }
+    .tab-btn[aria-selected="true"] {
       color: var(--poly-green);
       font-weight: 600;
+    }
+    .tab-btn[aria-selected="true"]::before {
+      content: "";
+      position: absolute;
+      inset: 0 18% auto;
+      border-block-start: 2.5px solid var(--poly-green);
+      border-radius: 0 0 3px 3px;
     }
     .tab-badge {
       position: absolute;
       top: 5px;
-      right: 12px;
-      min-width: 16px;
-      height: 16px;
+      right: max(8px, calc(50% - 22px));
+      min-width: 17px;
+      height: 17px;
       padding: 0 4px;
       border-radius: 999px;
       background: var(--sig-crit);
@@ -409,21 +909,38 @@
       align-items: center;
       justify-content: center;
     }
+    [data-theme="dark"] .tab-badge {
+      background: #DC2626;
+      color: #FFFFFF;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
   </style>
 </head>
 <body>
   <div class="app-shell">
     <header class="topbar">
       <div class="brand-row">
-        <div class="brand-title">
+        <h1 class="brand-title">
           <span class="brand-mark">
-            <img src="./assets/bot_avatar.png" alt="Политех.Пульс" width="24" height="24" style="display:block;" />
+            <img src="./assets/bot_avatar.png" alt="" width="24" height="24" fetchpriority="high" style="display:block;" />
           </span>
           <span>Политех.Пульс</span>
+        </h1>
+        <div class="topbar-actions">
+          <button type="button" id="btnThemeToggle" class="btn-ghost btn-icon" aria-label="Переключить тему оформления" title="Светлая / тёмная тема">
+            <svg id="iconMoon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+            <svg id="iconSun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true" style="display:none;"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+          </button>
+          <button type="button" id="btnResetApp" class="btn-ghost">
+            Сброс демо
+          </button>
         </div>
-        <button type="button" id="btnResetApp" class="mono" style="border:1px solid var(--rule-strong); background:var(--surface); color:var(--ink-secondary); border-radius:6px; padding:5px 9px; font-size:11.5px; cursor:pointer;">
-          Сброс демо
-        </button>
       </div>
       <div class="student-meta">
         <span id="tgStudentName">ИКНК · гр. 5130901/60005</span>
@@ -431,203 +948,242 @@
       </div>
     </header>
 
-    <!-- Unified Multi-DL Portals Strip -->
-    <div class="portal-hub" aria-label="Подключённые порталы СДО СПбПУ">
-      <span class="portal-pill" style="background:#E7F2EB; color:#165B33;">dl.spbstu.ru</span>
-      <span class="portal-pill" style="background:#E8F0FE; color:#1D4ED8;">dl.phmath-spbstu.ru</span>
-      <span class="portal-pill" style="background:#FEF0E6; color:#9A3412;">dl.hum-spbstu.ru</span>
-      <span class="portal-pill" style="background:#ECEFF3; color:#334155;">lms.spbstu.ru</span>
+    <!-- Interactive Unified Multi-DL Portals Strip -->
+    <div class="portal-hub h-scroller" role="region" aria-label="Фильтр по подключённым порталам СДО СПбПУ">
+      <button type="button" class="portal-pill portal-dl" data-hub-portal="dl" aria-pressed="false">dl.spbstu.ru</button>
+      <button type="button" class="portal-pill portal-phmath" data-hub-portal="phmath" aria-pressed="false">dl.phmath-spbstu.ru</button>
+      <button type="button" class="portal-pill portal-hum" data-hub-portal="hum" aria-pressed="false">dl.hum-spbstu.ru</button>
+      <button type="button" class="portal-pill portal-lms" data-hub-portal="all" aria-pressed="false">lms.spbstu.ru · Все</button>
     </div>
 
-    <!-- Live Status Summary Strip -->
+    <!-- Live Status Summary Strip (quick jump to tabs) -->
     <section class="summary-strip" aria-label="Сводка по семестру">
-      <div class="summary-cell">
-        <div style="font-size:11.5px; color:var(--ink-muted);">Средний СИД</div>
-        <div class="mono" style="font-size:18px; font-weight:600; color:var(--poly-green); margin-top:2px;" id="sumAvgSid">74 / 100</div>
-      </div>
-      <div class="summary-cell">
-        <div style="font-size:11.5px; color:var(--ink-muted);">Просрочки</div>
-        <div class="mono" style="font-size:18px; font-weight:600; color:var(--sig-crit); margin-top:2px;" id="sumOverdue">5</div>
-      </div>
-      <div class="summary-cell">
-        <div style="font-size:11.5px; color:var(--ink-muted);">Допуск / Автомат</div>
-        <div class="mono" style="font-size:18px; font-weight:600; color:var(--ink); margin-top:2px;" id="sumReady">5 / 8</div>
-      </div>
+      <button type="button" class="summary-cell" data-jump-tab="sid">
+        <div class="summary-label">Средний СИД</div>
+        <div class="mono summary-value" style="color:var(--poly-green);" id="sumAvgSid">74 / 100</div>
+      </button>
+      <button type="button" class="summary-cell" data-jump-tab="overdue">
+        <div class="summary-label">Просрочки</div>
+        <div class="mono summary-value" style="color:var(--sig-crit);" id="sumOverdue">5</div>
+      </button>
+      <button type="button" class="summary-cell" data-jump-tab="sid">
+        <div class="summary-label">Допуск / Автомат</div>
+        <div class="mono summary-value" style="color:var(--ink);" id="sumReady">5 / 8</div>
+      </button>
     </section>
 
-    <!-- TAB 1: SCHEDULE (REAL RUZ 5130901/60005) -->
-    <main class="view-pane is-active" id="pane-schedule">
-      <div class="section-title">
-        <span>Расписание гр. 5130901/60005 (РУЗ #45394)</span>
-        <span class="mono" style="color:var(--poly-green);">Нечётная</span>
-      </div>
-      <div class="chip-row" id="scheduleDayChips"></div>
-      <div class="panel" id="scheduleList"></div>
-    </main>
-
-    <!-- TAB 2: SID (UNIFIED GRADES ACROSS ALL DL PORTALS) -->
-    <section class="view-pane" id="pane-sid">
-      <div class="section-title">
-        <span>Единая ведомость СИД со всех порталов</span>
-        <span class="mono" id="sidCountLabel">8 дисциплин</span>
-      </div>
-      <div class="chip-row" id="sidPortalChips">
-        <button type="button" class="chip is-active" data-portal="all">Все dl.*</button>
-        <button type="button" class="chip" data-portal="dl">dl.spbstu</button>
-        <button type="button" class="chip" data-portal="phmath">dl.phmath</button>
-        <button type="button" class="chip" data-portal="hum">dl.hum</button>
-      </div>
-      <div style="display:flex; flex-direction:column; gap:10px;" id="sidCardsList"></div>
-    </section>
-
-    <!-- TAB 3: OVERDUE (LABS, TESTS & EXAM/CREDIT DEBTS) -->
-    <section class="view-pane" id="pane-overdue">
-      <div class="section-title">
-        <span>Риски по экзаменам и зачётам (зимняя сессия)</span>
-        <span class="mono" style="color:var(--sig-crit);" id="examRiskCount"></span>
-      </div>
-      <div style="display:flex; flex-direction:column; gap:8px; margin-bottom:16px;" id="examRiskList"></div>
-
-      <div class="section-title">
-        <span>Просрочки по лабам, тестам и практикам</span>
-        <span class="mono" style="color:var(--ink-muted);">Нажмите, чтобы закрыть</span>
-      </div>
-      <div class="chip-row" id="overdueFilterChips">
-        <button type="button" class="chip is-active" data-of="overdue">Просрочено</button>
-        <button type="button" class="chip" data-of="urgent">Горит ≤ 48 ч</button>
-        <button type="button" class="chip" data-of="all">Все работы</button>
-      </div>
-      <div class="panel" id="overdueTaskList"></div>
-    </section>
-
-    <!-- TAB 4: "WHAT IF?" CALCULATOR -->
-    <section class="view-pane" id="pane-whatif">
-      <div class="panel" style="padding: 16px;">
-        <div class="form-field">
-          <label class="form-label" for="appWiCourse">Дисциплина гр. 5130901/60005</label>
-          <select id="appWiCourse" class="form-select">
-            <option value="34|16|18|16">Алгоритмизация и программирование (СИД: 34)</option>
-            <option value="54|16|22|8">Физика · dl.phmath-spbstu.ru (СИД: 54)</option>
-            <option value="62|18|20|0">Высшая математика · dl.phmath (СИД: 62)</option>
-          </select>
+    <main class="views-stack">
+      <!-- TAB 1: SCHEDULE (REAL RUZ 5130901/60005) -->
+      <section class="view-pane" id="pane-schedule" role="tabpanel" aria-labelledby="tab-schedule">
+        <div class="pane-inner">
+          <div class="section-header">
+            <h2 class="section-heading">Расписание гр. 5130901/60005 (РУЗ #45394)</h2>
+            <span class="mono section-meta" style="color:var(--poly-green);">Нечётная</span>
+          </div>
+          <div class="chip-row h-scroller" id="scheduleDayChips" role="group" aria-label="Дни недели"></div>
+          <div class="panel" id="scheduleList"></div>
         </div>
+      </section>
 
-        <div style="padding: 14px; background: var(--paper); border: 1px solid var(--rule); border-radius: 10px; margin-bottom: 16px;">
-          <div style="display:flex; justify-content:space-between; align-items:center;">
-            <div>
-              <div style="font-size:12px; color:var(--ink-muted);">Прогноз итогового СИД</div>
-              <div class="mono" style="font-size:38px; font-weight:600; line-height:1.1; margin-top:2px;">
-                <span id="appWiScore">84</span><span style="font-size:18px; color:var(--ink-muted);"> / 100</span>
+      <!-- TAB 2: SID (UNIFIED GRADES ACROSS ALL DL PORTALS) -->
+      <section class="view-pane" id="pane-sid" role="tabpanel" aria-labelledby="tab-sid" hidden="until-found">
+        <div class="pane-inner">
+          <div class="section-header">
+            <h2 class="section-heading">Единая ведомость СИД со всех порталов</h2>
+            <span class="mono section-meta" id="sidCountLabel">8 дисциплин</span>
+          </div>
+          <div class="chip-row h-scroller" id="sidPortalChips" role="group" aria-label="Фильтр по порталу СДО">
+            <button type="button" class="chip is-active" data-portal="all" aria-pressed="true">Все dl.*</button>
+            <button type="button" class="chip" data-portal="dl" aria-pressed="false">dl.spbstu</button>
+            <button type="button" class="chip" data-portal="phmath" aria-pressed="false">dl.phmath</button>
+            <button type="button" class="chip" data-portal="hum" aria-pressed="false">dl.hum</button>
+          </div>
+          <div style="display:flex; flex-direction:column; gap:10px;" id="sidCardsList"></div>
+        </div>
+      </section>
+
+      <!-- TAB 3: OVERDUE (LABS, TESTS & EXAM/CREDIT DEBTS) -->
+      <section class="view-pane" id="pane-overdue" role="tabpanel" aria-labelledby="tab-overdue" hidden="until-found">
+        <div class="pane-inner">
+          <div class="section-header">
+            <h2 class="section-heading">Риски по экзаменам и зачётам (зимняя сессия)</h2>
+            <span class="mono section-meta" style="color:var(--sig-crit);" id="examRiskCount"></span>
+          </div>
+          <div style="display:flex; flex-direction:column; gap:8px; margin-bottom:18px;" id="examRiskList"></div>
+
+          <div class="section-header">
+            <h2 class="section-heading">Просрочки по лабам, тестам и практикам</h2>
+            <span class="mono section-meta">Нажмите для отметки</span>
+          </div>
+          <div class="chip-row h-scroller" id="overdueFilterChips" role="group" aria-label="Фильтр заданий">
+            <button type="button" class="chip is-active" data-of="overdue" aria-pressed="true">Просрочено</button>
+            <button type="button" class="chip" data-of="urgent" aria-pressed="false">Горит ≤ 48 ч</button>
+            <button type="button" class="chip" data-of="all" aria-pressed="false">Все работы</button>
+          </div>
+          <div class="panel" id="overdueTaskList"></div>
+        </div>
+      </section>
+
+      <!-- TAB 4: "WHAT IF?" CALCULATOR (LIVE SYNCED WITH CURRENT COURSES) -->
+      <section class="view-pane" id="pane-whatif" role="tabpanel" aria-labelledby="tab-whatif" hidden="until-found">
+        <div class="pane-inner">
+          <div class="section-header">
+            <h2 class="section-heading">Калькулятор прогноза СИД «Что если?»</h2>
+            <span class="mono section-meta" style="color:var(--poly-green);">Живой расчёт</span>
+          </div>
+          <div class="panel" style="padding: 16px;">
+            <div class="form-field">
+              <label class="form-label" for="appWiCourse">Дисциплина гр. 5130901/60005</label>
+              <select id="appWiCourse" class="form-select"></select>
+            </div>
+
+            <div style="padding: 14px; background: var(--paper); border: 1px solid var(--rule); border-radius: 10px; margin-bottom: 16px;">
+              <div style="display:flex; justify-content:space-between; align-items:center; gap: 10px;">
+                <div>
+                  <div style="font-size:12px; color:var(--ink-muted);">Прогноз итогового СИД</div>
+                  <div class="mono" style="font-size:38px; font-weight:600; line-height:1.1; margin-top:2px;">
+                    <span id="appWiScore">84</span><span style="font-size:18px; color:var(--ink-muted);"> / 100</span>
+                  </div>
+                </div>
+                <span id="appWiBadge" class="sig-badge sig-ok"><span class="sig-dot"></span>Допуск / Автомат</span>
+              </div>
+
+              <div class="gauge-wrap">
+                <progress id="appWiProgress" class="sid-progress is-tall" max="100" value="84" aria-label="Прогноз итогового балла СИД"></progress>
+                <span class="gauge-tick" style="left:31%;" aria-hidden="true"></span>
+                <span class="gauge-tick" style="left:60%;" aria-hidden="true"></span>
+                <span class="gauge-tick" style="left:85%;" aria-hidden="true"></span>
+              </div>
+              <div class="mono" style="display:flex; justify-content:space-between; font-size:11px; color:var(--ink-muted);">
+                <span>0</span><span>31 Допуск</span><span>60 База</span><span>85 Авт.</span><span>100</span>
+              </div>
+              <div id="appWiHint" style="font-size:13px; color:var(--ink-secondary); margin-top:9px; line-height:1.45;" aria-live="polite"></div>
+            </div>
+
+            <div id="appWiSlidersEmpty" hidden style="padding:14px; border-radius:9px; background:var(--sig-ok-bg); color:var(--sig-ok); font-size:13.5px; line-height:1.45;">
+              Все задания по всем дисциплинам уже закрыты — моделировать больше нечего!
+            </div>
+
+            <div id="appWiSlidersWrap" style="display:flex; flex-direction:column; gap:10px;">
+              <div class="slider-block" id="appS1Wrap">
+                <div class="slider-label-row">
+                  <label for="appS1" id="appS1Name" style="font-weight:500;">Отработка просроченной работы</label>
+                  <span class="mono" style="font-weight:600; color:var(--poly-green); white-space:nowrap;" id="appS1Lbl">14 / 16</span>
+                </div>
+                <input type="range" class="poly-slider" id="appS1" min="0" max="16" value="14" />
+              </div>
+
+              <div class="slider-block" id="appS2Wrap">
+                <div class="slider-label-row">
+                  <label for="appS2" id="appS2Name" style="font-weight:500;">СИД-тест / Типовой расчёт</label>
+                  <span class="mono" style="font-weight:600; color:var(--poly-green); white-space:nowrap;" id="appS2Lbl">16 / 18</span>
+                </div>
+                <input type="range" class="poly-slider" id="appS2" min="0" max="18" value="16" />
+              </div>
+
+              <div class="slider-block" id="appS3Wrap">
+                <div class="slider-label-row">
+                  <label for="appS3" id="appS3Name" style="font-weight:500;">Доп. защита / бонус</label>
+                  <span class="mono" style="font-weight:600; color:var(--poly-green); white-space:nowrap;" id="appS3Lbl">14 / 16</span>
+                </div>
+                <input type="range" class="poly-slider" id="appS3" min="0" max="16" value="14" />
               </div>
             </div>
-            <span id="appWiBadge" class="sig-badge sig-ok"><span class="sig-dot"></span>Допуск / Автомат</span>
           </div>
-          <div style="height:9px; background:var(--rule); border-radius:999px; overflow:hidden; margin: 11px 0 6px;">
-            <div id="appWiBar" style="height:100%; width:84%; background:var(--sig-ok); transition:width 160ms ease;"></div>
-          </div>
-          <div class="mono" style="display:flex; justify-content:space-between; font-size:11.5px; color:var(--ink-muted);">
-            <span>0</span><span>60 Допуск</span><span>85 Автомат</span><span>100</span>
-          </div>
-          <div id="appWiHint" style="font-size:13px; color:var(--ink-secondary); margin-top:9px; line-height:1.42;"></div>
         </div>
+      </section>
 
-        <div style="display:flex; flex-direction:column; gap:14px;">
-          <div>
-            <div style="display:flex; justify-content:space-between; font-size:13px; margin-bottom:5px;">
-              <span>Отработка просроченной лабораторной</span>
-              <span class="mono" style="font-weight:600; color:var(--poly-green);" id="appS1Lbl">14 / 16</span>
+      <!-- TAB 5: ADD EXTERNAL TASK / CROWDSOURCE DEADLINE -->
+      <section class="view-pane" id="pane-add" role="tabpanel" aria-labelledby="tab-add" hidden="until-found">
+        <div class="pane-inner">
+          <form id="appAddForm" class="panel" style="padding: 16px;" novalidate>
+            <h2 style="font-family:var(--font-serif); font-size:20px; font-weight:600; margin-bottom:5px;">Новая задача вне Moodle</h2>
+            <p style="margin:0 0 15px; font-size:13px; color:var(--ink-muted); line-height:1.45;">Добавьте устное задание с пары или уточните дату дедлайна для всей группы 5130901/60005.</p>
+
+            <div class="form-field">
+              <label class="form-label" for="addCourse">Дисциплина</label>
+              <select id="addCourse" class="form-select">
+                <option value="alg">Алгоритмизация и программирование (dl.spbstu)</option>
+                <option value="phys">Физика (dl.phmath-spbstu)</option>
+                <option value="math">Высшая математика (dl.phmath-spbstu)</option>
+                <option value="calg">Компьютерная алгебра (dl.spbstu)</option>
+                <option value="oct">Основы цифровых технологий (dl.spbstu)</option>
+                <option value="org">Основы рос. государственности (dl.hum)</option>
+                <option value="eng">Иностранный язык (dl.hum)</option>
+                <option value="vpd">Введение в проф. деятельность (dl.spbstu)</option>
+              </select>
             </div>
-            <input type="range" class="poly-slider" id="appS1" min="0" max="16" value="14" />
-          </div>
-          <div>
-            <div style="display:flex; justify-content:space-between; font-size:13px; margin-bottom:5px;">
-              <span>СИД-тест / Типовой расчёт</span>
-              <span class="mono" style="font-weight:600; color:var(--poly-green);" id="appS2Lbl">16 / 18</span>
+
+            <div class="form-field">
+              <label class="form-label" for="addTitle">Название задания или пересдачи</label>
+              <input id="addTitle" class="form-input" type="text" placeholder="Напр.: Защита ЛР №4 в 404а" required minlength="2" maxlength="120" enterkeyhint="done" aria-describedby="addTitleErr" />
+              <div class="form-error" id="addTitleErr" role="alert">Укажите название задания (минимум 2 символа).</div>
             </div>
-            <input type="range" class="poly-slider" id="appS2" min="0" max="18" value="16" />
-          </div>
-          <div id="appS3Wrap">
-            <div style="display:flex; justify-content:space-between; font-size:13px; margin-bottom:5px;">
-              <span>Доп. защита / экзаменационный бонус</span>
-              <span class="mono" style="font-weight:600; color:var(--poly-green);" id="appS3Lbl">14 / 16</span>
+
+            <div class="form-grid-2">
+              <div class="form-field">
+                <label class="form-label" for="addDue">Срок сдачи</label>
+                <select id="addDue" class="form-select">
+                  <option value="-24">Уже просрочено (в долги)</option>
+                  <option value="6">Через 6 часов</option>
+                  <option value="48" selected>Через 48 часов</option>
+                  <option value="120">Через 5 дней</option>
+                </select>
+              </div>
+              <div class="form-field">
+                <label class="form-label" for="addType">Источник</label>
+                <select id="addType" class="form-select">
+                  <option value="external">Личная (чат / пара)</option>
+                  <option value="crowd">Староста (на группу)</option>
+                </select>
+              </div>
             </div>
-            <input type="range" class="poly-slider" id="appS3" min="0" max="16" value="14" />
-          </div>
+
+            <button type="submit" class="btn-primary">Сохранить в общий хаб СДО</button>
+          </form>
         </div>
-      </div>
-    </section>
-
-    <!-- TAB 5: ADD EXTERNAL TASK / CROWDSOURCE DEADLINE -->
-    <section class="view-pane" id="pane-add">
-      <form id="appAddForm" class="panel" style="padding: 16px;">
-        <div style="font-family:var(--font-serif); font-size:19px; font-weight:600; margin-bottom:4px;">Новая задача вне Moodle</div>
-        <div style="font-size:12.5px; color:var(--ink-muted); margin-bottom:14px;">Добавьте устное задание с пары или уточните дату дедлайна для всей группы 5130901/60005</div>
-
-        <div class="form-field">
-          <label class="form-label" for="addCourse">Дисциплина</label>
-          <select id="addCourse" class="form-select">
-            <option value="alg">Алгоритмизация и программирование (dl.spbstu)</option>
-            <option value="phys">Физика (dl.phmath-spbstu)</option>
-            <option value="math">Высшая математика (dl.phmath-spbstu)</option>
-            <option value="calg">Компьютерная алгебра (dl.spbstu)</option>
-            <option value="oct">Основы цифровых технологий (dl.spbstu)</option>
-            <option value="org">Основы рос. государственности (dl.hum)</option>
-            <option value="eng">Иностранный язык (dl.hum)</option>
-          </select>
-        </div>
-
-        <div class="form-field">
-          <label class="form-label" for="addTitle">Название задания или пересдачи</label>
-          <input id="addTitle" class="form-input" type="text" placeholder="Напр.: Защита ЛР №4 в 404а" required />
-        </div>
-
-        <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px;">
-          <div class="form-field">
-            <label class="form-label" for="addDue">Срок сдачи</label>
-            <select id="addDue" class="form-select">
-              <option value="-24">Уже просрочено (в долги)</option>
-              <option value="6">Через 6 часов</option>
-              <option value="48" selected>Через 48 часов</option>
-              <option value="120">Через 5 дней</option>
-            </select>
-          </div>
-          <div class="form-field">
-            <label class="form-label" for="addType">Источник</label>
-            <select id="addType" class="form-select">
-              <option value="external">Личная (чат / пара)</option>
-              <option value="crowd">Староста (на группу)</option>
-            </select>
-          </div>
-        </div>
-
-        <button type="submit" class="btn-primary">Сохранить в общий хаб СДО</button>
-      </form>
-    </section>
+      </section>
+    </main>
   </div>
 
-  <div class="toast" id="appToast" role="status" aria-live="polite"></div>
+  <!-- Native Confirmation Dialog (Light-Dismiss + Esc) -->
+  <dialog id="resetDialog" class="poly-dialog" closedby="any" aria-labelledby="resetDialogTitle">
+    <h2 id="resetDialogTitle" style="font-family:var(--font-serif); font-size:20px; font-weight:600; margin-bottom:8px;">Сбросить демо-профиль?</h2>
+    <p style="margin:0; font-size:14px; line-height:1.48; color:var(--ink-secondary);">
+      Все отмеченные сдачи и добавленные задачи группы 5130901/60005 вернутся к исходному состоянию предзачётной недели.
+    </p>
+    <div class="dialog-actions">
+      <button type="button" id="btnResetCancel" class="btn-ghost" style="width:100%; font-family:inherit; font-size:14px;">Отмена</button>
+      <button type="button" id="btnResetConfirm" class="btn-primary" style="min-block-size:var(--target-size); font-size:14px;">Сбросить</button>
+    </div>
+  </dialog>
+
+  <div class="toast" id="appToast" role="status" aria-live="polite">
+    <span id="appToastText"></span>
+    <button type="button" class="toast-undo" id="appToastUndo" hidden>Отменить</button>
+  </div>
 
   <nav class="tabbar" aria-label="Разделы Mini App">
-    <div class="tabbar-inner">
-      <button type="button" class="tab-btn is-active" data-tab="schedule">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+    <div class="tabbar-inner" role="tablist" aria-label="Вкладки приложения">
+      <button type="button" class="tab-btn" id="tab-schedule" role="tab" aria-selected="true" tabindex="0" data-tab="schedule">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
         <span>Пары</span>
       </button>
-      <button type="button" class="tab-btn" data-tab="sid">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M18 20V10"/><path d="M12 20V4"/><path d="M6 20v-6"/></svg>
+      <button type="button" class="tab-btn" id="tab-sid" role="tab" aria-selected="false" tabindex="-1" data-tab="sid">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M18 20V10"/><path d="M12 20V4"/><path d="M6 20v-6"/></svg>
         <span>СИД</span>
       </button>
-      <button type="button" class="tab-btn" data-tab="overdue">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+      <button type="button" class="tab-btn" id="tab-overdue" role="tab" aria-selected="false" tabindex="-1" data-tab="overdue">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
         <span>Просрочки</span>
-        <span class="tab-badge" id="overdueTabBadge">5</span>
+        <span class="tab-badge" id="overdueTabBadge" aria-label="просроченных работ">5</span>
       </button>
-      <button type="button" class="tab-btn" data-tab="whatif">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
+      <button type="button" class="tab-btn" id="tab-whatif" role="tab" aria-selected="false" tabindex="-1" data-tab="whatif">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
         <span>Что если?</span>
       </button>
-      <button type="button" class="tab-btn" data-tab="add">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="3"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+      <button type="button" class="tab-btn" id="tab-add" role="tab" aria-selected="false" tabindex="-1" data-tab="add">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
         <span>+ Задача</span>
       </button>
     </div>
@@ -635,55 +1191,220 @@
 
   <script src="./assets/shared-data.js"></script>
   <script>
-    const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
-    if (tg) {
-      tg.ready();
-      tg.expand();
-      if (tg.initDataUnsafe && tg.initDataUnsafe.user) {
-        const u = tg.initDataUnsafe.user;
-        const fullName = [u.first_name, u.last_name].filter(Boolean).join(' ');
-        document.getElementById('tgStudentName').textContent = `${fullName} · гр. 5130901/60005`;
+  (() => {
+    const { escapeHTML, pluralRu } = PolyTrackModel;
+
+    /* ========================================================================
+       1. THEME MANAGEMENT + NON-BLOCKING TELEGRAM WEBAPP INIT
+       ======================================================================== */
+    let tg = null;
+    const THEME_KEY = 'polytrack_app_theme';
+
+    function applyTheme(theme) {
+      const normalized = theme === 'dark' ? 'dark' : 'light';
+      document.documentElement.dataset.theme = normalized;
+      document.getElementById('metaThemeColor').content = normalized === 'dark' ? '#0D1F15' : '#FAF9F5';
+      document.getElementById('iconMoon').style.display = normalized === 'dark' ? 'none' : 'block';
+      document.getElementById('iconSun').style.display = normalized === 'dark' ? 'block' : 'none';
+      if (tg) {
+        try {
+          tg.setHeaderColor(normalized === 'dark' ? '#0D1F15' : '#FAF9F5');
+          tg.setBackgroundColor(normalized === 'dark' ? '#0D1F15' : '#FAF9F5');
+        } catch (_) {}
       }
     }
+
+    function initTelegram() {
+      tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+      if (!tg) return;
+      try {
+        tg.ready();
+        tg.expand();
+        if (tg.initDataUnsafe && tg.initDataUnsafe.user) {
+          const u = tg.initDataUnsafe.user;
+          const fullName = [u.first_name, u.last_name].filter(Boolean).join(' ');
+          if (fullName) {
+            document.getElementById('tgStudentName').textContent = `${fullName} · гр. 5130901/60005`;
+          }
+        }
+        if (!localStorage.getItem(THEME_KEY) && tg.colorScheme) {
+          applyTheme(tg.colorScheme);
+        }
+      } catch (_) {}
+    }
+
+    const savedTheme = (() => { try { return localStorage.getItem(THEME_KEY); } catch (_) { return null; } })();
+    applyTheme(savedTheme || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
+    window.addEventListener('DOMContentLoaded', initTelegram);
+    window.addEventListener('load', initTelegram);
+    window.addEventListener('polytrack:tg-ready', initTelegram);
+
+    document.getElementById('btnThemeToggle').addEventListener('click', () => {
+      const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+      applyTheme(next);
+      try { localStorage.setItem(THEME_KEY, next); } catch (_) {}
+      haptic('light');
+    });
 
     function haptic(kind = 'light') {
       try { if (tg && tg.HapticFeedback) tg.HapticFeedback.impactOccurred(kind); } catch (_) {}
     }
 
-    function showToast(msg) {
-      const el = document.getElementById('appToast');
-      el.textContent = msg;
-      el.classList.add('is-visible');
+    /* ========================================================================
+       2. TOAST WITH UNDO SUPPORT
+       ======================================================================== */
+    let undoCallback = null;
+    const toastEl = document.getElementById('appToast');
+    const toastText = document.getElementById('appToastText');
+    const toastUndo = document.getElementById('appToastUndo');
+
+    function showToast(msg, onUndo = null) {
+      toastText.textContent = msg;
+      undoCallback = typeof onUndo === 'function' ? onUndo : null;
+      toastUndo.hidden = !undoCallback;
+      toastEl.classList.add('is-visible');
       clearTimeout(showToast._t);
-      showToast._t = setTimeout(() => el.classList.remove('is-visible'), 2200);
+      showToast._t = setTimeout(() => {
+        toastEl.classList.remove('is-visible');
+        undoCallback = null;
+      }, undoCallback ? 3600 : 2200);
     }
 
-    let courses = PolyTrackModel.loadCourses();
-    let selectedWeekday = 2; // По умолчанию Вт 08.12 (Сегодня)
-    let sidPortalFilter = 'all';
-    let overdueFilter = 'overdue';
-
-    function switchTab(tabId) {
-      haptic('light');
-      document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('is-active', b.dataset.tab === tabId));
-      document.querySelectorAll('.view-pane').forEach(p => p.classList.toggle('is-active', p.id === `pane-${tabId}`));
-    }
-
-    document.querySelectorAll('.tab-btn').forEach(btn => {
-      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    toastUndo.addEventListener('click', () => {
+      if (undoCallback) {
+        const fn = undoCallback;
+        undoCallback = null;
+        toastEl.classList.remove('is-visible');
+        fn();
+      }
     });
 
+    /* ========================================================================
+       3. STATE & ACCESSIBLE TAB NAVIGATION (hidden="until-found" + beforematch)
+       ======================================================================== */
+    let courses = PolyTrackModel.loadCourses();
+    let selectedWeekday = 2; // Вт 08.12 (Сегодня)
+    let sidPortalFilter = 'all';
+    let overdueFilter = 'overdue';
+    let selectedWhatIfId = 'alg';
+
+    const tabButtons = Array.from(document.querySelectorAll('.tab-btn[role="tab"]'));
+    const tabPanels = Array.from(document.querySelectorAll('.view-pane[role="tabpanel"]'));
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+    function applyTabSwitch(tabId, { focusTab = false } = {}) {
+      tabButtons.forEach(btn => {
+        const isSelected = btn.dataset.tab === tabId;
+        btn.setAttribute('aria-selected', String(isSelected));
+        btn.tabIndex = isSelected ? 0 : -1;
+        if (isSelected && focusTab) btn.focus();
+      });
+      tabPanels.forEach(panel => {
+        const isTarget = panel.id === `pane-${tabId}`;
+        if (isTarget) {
+          panel.removeAttribute('hidden');
+        } else {
+          panel.setAttribute('hidden', 'until-found');
+        }
+      });
+    }
+
+    function switchTab(tabId, opts = {}) {
+      haptic('light');
+      const run = () => applyTabSwitch(tabId, opts);
+      if (document.startViewTransition && !reducedMotion.matches) {
+        document.startViewTransition(run);
+      } else {
+        run();
+      }
+    }
+
+    tabButtons.forEach((btn, idx) => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+      btn.addEventListener('keydown', (e) => {
+        let nextIdx = null;
+        if (e.key === 'ArrowRight') nextIdx = (idx + 1) % tabButtons.length;
+        else if (e.key === 'ArrowLeft') nextIdx = (idx - 1 + tabButtons.length) % tabButtons.length;
+        else if (e.key === 'Home') nextIdx = 0;
+        else if (e.key === 'End') nextIdx = tabButtons.length - 1;
+        if (nextIdx !== null) {
+          e.preventDefault();
+          switchTab(tabButtons[nextIdx].dataset.tab, { focusTab: true });
+        }
+      });
+    });
+
+    // Reveal matching tab when browser Find-in-Page matches hidden="until-found" content
+    tabPanels.forEach(panel => {
+      panel.addEventListener('beforematch', () => {
+        const id = panel.id.replace('pane-', '');
+        applyTabSwitch(id);
+      });
+    });
+
+    // Quick jump from summary cells
+    document.querySelectorAll('[data-jump-tab]').forEach(el => {
+      el.addEventListener('click', () => switchTab(el.dataset.jumpTab));
+    });
+
+    // Interactive Portal Hub Pills -> jump to SID filtered by portal
+    document.querySelectorAll('[data-hub-portal]').forEach(pill => {
+      pill.addEventListener('click', () => {
+        sidPortalFilter = pill.dataset.hubPortal;
+        syncPortalChipsUI();
+        renderMiniApp();
+        switchTab('sid');
+      });
+    });
+
+    function syncPortalChipsUI() {
+      document.querySelectorAll('#sidPortalChips .chip').forEach(c => {
+        const active = c.dataset.portal === sidPortalFilter;
+        c.classList.toggle('is-active', active);
+        c.setAttribute('aria-pressed', String(active));
+      });
+      document.querySelectorAll('[data-hub-portal]').forEach(p => {
+        p.setAttribute('aria-pressed', String(p.dataset.hubPortal === sidPortalFilter && sidPortalFilter !== 'all'));
+      });
+    }
+
+    /* ========================================================================
+       4. SCROLLABILITY FADE FALLBACK (when animation-timeline: scroll() absent)
+       ======================================================================== */
+    function initScrollerHints(scroller) {
+      if (!scroller || CSS.supports('animation-timeline', 'scroll()')) return;
+      const children = scroller.children;
+      if (children.length < 2) return;
+      const first = children[0];
+      const last = children[children.length - 1];
+      if (scroller._hintObserver) scroller._hintObserver.disconnect();
+      const observer = new IntersectionObserver(entries => {
+        for (const { target, intersectionRatio } of entries) {
+          scroller.classList.toggle(target === first ? 'more-start' : 'more-end', intersectionRatio < 1);
+        }
+      }, { root: scroller, threshold: 1, rootMargin: '1px' });
+      observer.observe(first);
+      observer.observe(last);
+      scroller._hintObserver = observer;
+    }
+
+    document.querySelectorAll('.h-scroller').forEach(initScrollerHints);
+
+    /* ========================================================================
+       5. RENDERERS (SCHEDULE, SID, OVERDUE, LIVE WHAT-IF)
+       ======================================================================== */
     function portalBadgeHTML(portalId) {
       const p = PolyTrackModel.getPortalMeta(portalId);
-      return `<span class="portal-pill" style="background:${p.bg}; color:${p.color};">${p.label}</span>`;
+      const cls = ['dl', 'phmath', 'hum', 'lms'].includes(portalId) ? `portal-${portalId}` : 'portal-dl';
+      return `<span class="portal-pill ${cls}">${escapeHTML(p.label)}</span>`;
     }
 
     function renderSchedule() {
       const chipsEl = document.getElementById('scheduleDayChips');
       chipsEl.innerHTML = PolyTrackModel.GROUP_SCHEDULE.map(d => {
-        const active = d.weekday === selectedWeekday ? 'is-active' : '';
+        const active = d.weekday === selectedWeekday;
         const dot = d.isToday ? ' · сегодня' : '';
-        return `<button type="button" class="chip ${active}" data-wd="${d.weekday}">${d.shortDay} ${d.dateLabel}${dot}</button>`;
+        return `<button type="button" class="chip ${active ? 'is-active' : ''}" aria-pressed="${active}" data-wd="${d.weekday}">${escapeHTML(d.shortDay)} ${escapeHTML(d.dateLabel)}${dot}</button>`;
       }).join('');
 
       chipsEl.querySelectorAll('button[data-wd]').forEach(btn => {
@@ -691,33 +1412,71 @@
           haptic('light');
           selectedWeekday = Number(btn.dataset.wd);
           renderSchedule();
+          btn.scrollIntoView({ block: 'nearest', inline: 'nearest' });
         });
       });
+      initScrollerHints(chipsEl);
 
       const day = PolyTrackModel.GROUP_SCHEDULE.find(d => d.weekday === selectedWeekday) || PolyTrackModel.GROUP_SCHEDULE[0];
+      const count = day.lessons.length;
+      const lessonsWord = pluralRu(count, 'пара', 'пары', 'пар');
       const listEl = document.getElementById('scheduleList');
+
       listEl.innerHTML = `
         <div style="padding:10px 14px; background:var(--paper); border-bottom:1px solid var(--rule); display:flex; justify-content:space-between; align-items:center; font-size:12.5px;">
-          <strong style="color:var(--ink);">${day.fullDay}</strong>
-          <span class="mono" style="color:var(--ink-muted);">${day.lessons.length} пары</span>
+          <strong style="color:var(--ink);">${escapeHTML(day.fullDay)}</strong>
+          <span class="mono" style="color:var(--ink-muted);">${count} ${lessonsWord}</span>
         </div>
-        ${day.lessons.map(l => `
-          <div class="lesson-row">
-            <div>
-              <div class="mono" style="font-size:12px; font-weight:600; color:var(--ink);">${l.time.split('–')[0]}</div>
-              <div class="mono" style="font-size:11.5px; color:var(--ink-muted);">${l.time.split('–')[1]}</div>
-              <span class="mono" style="display:inline-block; margin-top:4px; padding:2px 6px; border-radius:4px; background:var(--paper-warm); font-size:11px; color:var(--ink-secondary);">${l.type}</span>
-            </div>
-            <div>
-              <div style="font-size:14px; font-weight:600; color:var(--ink); line-height:1.3;">${l.subject}</div>
-              <div style="font-size:12px; color:var(--ink-secondary); margin-top:3px;">${l.teacher} · ${l.place}</div>
-              <div style="margin-top:6px; display:flex; align-items:center; gap:8px;">
-                ${portalBadgeHTML(l.portal)}
+        ${day.lessons.map(l => {
+          const [tStart, tEnd] = l.time.split('–');
+          const courseLink = l.lmsUrl
+            ? `<a class="lesson-link" href="${escapeHTML(l.lmsUrl)}" target="_blank" rel="noopener noreferrer">Открыть СДО ↗</a>`
+            : '';
+          return `
+            <article class="lesson-row">
+              <div>
+                <div class="mono" style="font-size:12.5px; font-weight:600; color:var(--ink);">${escapeHTML(tStart)}</div>
+                <div class="mono" style="font-size:11.5px; color:var(--ink-muted);">${escapeHTML(tEnd)}</div>
+                <span class="mono" style="display:inline-block; margin-top:5px; padding:2px 6px; border-radius:4px; background:var(--paper-warm); font-size:11px; color:var(--ink-secondary);">${escapeHTML(l.type)}</span>
               </div>
-            </div>
-          </div>
-        `).join('')}
+              <div style="min-width:0;">
+                <h3 class="lesson-title">${escapeHTML(l.subject)}</h3>
+                <div style="font-size:12.5px; color:var(--ink-secondary); margin-top:3px;">${escapeHTML(l.teacher)} · ${escapeHTML(l.place)}</div>
+                <div style="margin-top:7px; display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+                  ${portalBadgeHTML(l.portal)}
+                  ${courseLink}
+                </div>
+              </div>
+            </article>
+          `;
+        }).join('')}
       `;
+    }
+
+    function toggleTaskDone(cid, tid) {
+      const c = courses.find(x => x.id === cid);
+      const t = c && c.tasks.find(x => x.id === tid);
+      if (!t) return;
+      const prevState = t.done;
+      t.done = !t.done;
+      haptic('medium');
+      PolyTrackModel.saveCourses(courses);
+      renderMiniApp();
+      showToast(
+        t.done ? 'Работа отмечена — СИД пересчитан' : 'Возвращено в незакрытые',
+        () => {
+          t.done = prevState;
+          PolyTrackModel.saveCourses(courses);
+          renderMiniApp();
+          showToast('Изменение отменено');
+        }
+      );
+    }
+
+    function jumpToWhatIf(courseId) {
+      selectedWhatIfId = courseId;
+      syncWhatIfCourses();
+      switchTab('whatif');
     }
 
     function renderMiniApp() {
@@ -729,64 +1488,110 @@
       const readyCount = evaluated.filter(x => x.ev.sidScore >= x.course.targetPass && x.ev.overdueTasks === 0).length;
 
       document.getElementById('sumAvgSid').textContent = `${avgSid} / 100`;
-      document.getElementById('sumOverdue').textContent = overdueTotal;
+      document.getElementById('sumOverdue').textContent = String(overdueTotal);
       document.getElementById('sumReady').textContent = `${readyCount} / ${courses.length}`;
 
       const badgeEl = document.getElementById('overdueTabBadge');
-      badgeEl.textContent = overdueTotal;
+      badgeEl.textContent = String(overdueTotal);
+      badgeEl.hidden = overdueTotal === 0;
       badgeEl.style.display = overdueTotal > 0 ? 'inline-flex' : 'none';
 
       // TAB 2: SID across all portals
       const sidFiltered = evaluated.filter(x => sidPortalFilter === 'all' || x.course.portal === sidPortalFilter);
-      document.getElementById('sidCountLabel').textContent = `${sidFiltered.length} дисциплин`;
+      const discCount = sidFiltered.length;
+      document.getElementById('sidCountLabel').textContent = `${discCount} ${pluralRu(discCount, 'дисциплина', 'дисциплины', 'дисциплин')}`;
+
       document.getElementById('sidCardsList').innerHTML = sidFiltered.map(({ course: c, ev }) => {
         const cls = ev.status === 'ok' ? 'sig-ok' : ev.status === 'warn' ? 'sig-warn' : 'sig-crit';
-        const barCol = ev.status === 'ok' ? 'var(--sig-ok)' : ev.status === 'warn' ? 'var(--sig-warn)' : 'var(--sig-crit)';
+        const progCls = ev.status === 'ok' ? '' : ev.status === 'warn' ? 'is-warn' : 'is-crit';
+        const hasPending = c.tasks.some(t => !t.done);
+
         return `
-          <div class="panel" style="padding:14px 15px;">
-            <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px;">
-              <div>
-                <div style="font-weight:600; font-size:14.5px; line-height:1.28;">${c.name}</div>
+          <article class="panel sid-card">
+            <div class="sid-card-head">
+              <div style="min-width:0;">
+                <h3 class="sid-card-title">${escapeHTML(c.name)}</h3>
                 <div style="margin-top:5px; display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
                   ${portalBadgeHTML(c.portal)}
-                  <span class="mono" style="font-size:11.5px; color:var(--ink-muted);">${c.controlType} · ${c.examDate}</span>
+                  <span class="mono" style="font-size:11.5px; color:var(--ink-muted);">${escapeHTML(c.controlType)} · ${escapeHTML(c.examDate)}</span>
                 </div>
               </div>
               <div style="text-align:right; flex-shrink:0;">
                 <div class="mono" style="font-size:20px; font-weight:600; color:var(--ink);">${ev.sidScore}<span style="font-size:12px; color:var(--ink-muted);">/100</span></div>
-                <span class="sig-badge ${cls}" style="margin-top:3px;">${ev.sidVerdict}</span>
+                <span class="sig-badge ${cls}" style="margin-top:3px;"><span class="sig-dot"></span>${escapeHTML(ev.sidVerdict)}</span>
               </div>
             </div>
-            <div style="height:6px; background:var(--paper-warm); border-radius:999px; overflow:hidden; margin:11px 0 7px;">
-              <div style="height:100%; width:${ev.sidScore}%; background:${barCol}; transition:width 220ms ease;"></div>
+
+            <div style="margin:11px 0 8px;">
+              <progress class="sid-progress ${progCls}" max="100" value="${ev.sidScore}" aria-label="СИД по предмету ${escapeHTML(c.name)}: ${ev.sidScore} из 100"></progress>
             </div>
-            <div style="font-size:12px; color:var(--ink-secondary); line-height:1.4;">${c.sidBreakdown}</div>
-          </div>
+            <div style="font-size:12px; color:var(--ink-secondary); line-height:1.45;">${escapeHTML(c.sidBreakdown)}</div>
+
+            <details class="course-tasks">
+              <summary>
+                <span>Контрольные работы (${ev.doneTasks} из ${ev.totalTasks} сдано)</span>
+                <svg class="chev" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+              </summary>
+              <div style="margin-top:6px; border:1px solid var(--rule); border-radius:9px; overflow:hidden;">
+                ${c.tasks.map(t => `
+                  <button type="button" class="task-item" role="checkbox" aria-checked="${t.done}" data-cid="${escapeHTML(c.id)}" data-tid="${escapeHTML(t.id)}" style="padding:10px 11px;">
+                    <span class="check-box" aria-hidden="true">
+                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>
+                    </span>
+                    <span style="min-width:0;">
+                      <span class="task-name" style="display:block; font-size:13px; font-weight:500; line-height:1.3;">${escapeHTML(t.title)}</span>
+                      <span class="mono" style="display:block; margin-top:2px; font-size:11px; color:var(--ink-muted);">${escapeHTML(t.kind)} · +${t.points} б.</span>
+                    </span>
+                    <span class="sig-badge ${t.done ? 'sig-ok' : t.dueHours < 0 ? 'sig-crit' : t.dueHours <= 48 ? 'sig-warn' : 'sig-ok'}">${escapeHTML(PolyTrackModel.formatDueLabel(t.dueHours, t.done))}</span>
+                  </button>
+                `).join('')}
+              </div>
+            </details>
+
+            <div class="sid-card-actions">
+              ${c.lmsUrl ? `<a class="mini-link-btn" href="${escapeHTML(c.lmsUrl)}" target="_blank" rel="noopener noreferrer">Открыть курс в СДО ↗</a>` : '<span></span>'}
+              ${hasPending ? `<button type="button" class="mini-link-btn" data-simulate-cid="${escapeHTML(c.id)}">Прогноз «Что если?» →</button>` : ''}
+            </div>
+          </article>
         `;
       }).join('');
+
+      document.querySelectorAll('#sidCardsList .task-item').forEach(btn => {
+        btn.addEventListener('click', () => toggleTaskDone(btn.dataset.cid, btn.dataset.tid));
+      });
+      document.querySelectorAll('[data-simulate-cid]').forEach(btn => {
+        btn.addEventListener('click', () => jumpToWhatIf(btn.dataset.simulateCid));
+      });
 
       // TAB 3: OVERDUE (Exam/Credit Risks + Overdue Labs & Tests)
       const risks = evaluated.filter(x => x.ev.overdueTasks > 0 || x.ev.sidScore < x.course.targetPass);
       document.getElementById('examRiskCount').textContent = risks.length ? `Угроз: ${risks.length}` : 'Всё чисто';
       const riskEl = document.getElementById('examRiskList');
+
       if (!risks.length) {
         riskEl.innerHTML = `<div class="panel" style="padding:14px; font-size:13.5px; color:var(--sig-ok); background:var(--sig-ok-bg); border-color:var(--sig-ok);">Все допуски к экзаменам и зачётам группы 5130901/60005 закрыты!</div>`;
       } else {
         riskEl.innerHTML = risks.map(({ course: c, ev }) => {
           const isCrit = ev.status === 'crit';
           return `
-            <div class="panel" style="padding:12px 14px; border-color:${isCrit ? 'var(--sig-crit)' : 'var(--rule-strong)'};">
+            <article class="panel" style="padding:12px 14px; border-color:${isCrit ? 'var(--sig-crit)' : 'var(--rule-strong)'};">
               <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
-                <span style="font-weight:600; font-size:13.5px;">${c.controlType}: ${c.name}</span>
-                <span class="sig-badge ${isCrit ? 'sig-crit' : 'sig-warn'}">${c.examDate}</span>
+                <h3 style="font-weight:600; font-size:13.5px;">${escapeHTML(c.controlType)}: ${escapeHTML(c.name)}</h3>
+                <span class="sig-badge ${isCrit ? 'sig-crit' : 'sig-warn'}">${escapeHTML(c.examDate)}</span>
               </div>
-              <div style="margin-top:5px; display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:12px; color:var(--ink-secondary);">
-                <span>${ev.reason}</span>
-                ${portalBadgeHTML(c.portal)}
+              <div style="margin-top:6px; display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; font-size:12px; color:var(--ink-secondary);">
+                <span>${escapeHTML(ev.reason)}</span>
+                <div style="display:flex; align-items:center; gap:6px;">
+                  ${portalBadgeHTML(c.portal)}
+                  <button type="button" class="mini-link-btn" style="padding:0 10px; font-size:12px;" data-risk-sim="${escapeHTML(c.id)}">Что если?</button>
+                </div>
               </div>
-            </div>
+            </article>
           `;
         }).join('');
+        riskEl.querySelectorAll('[data-risk-sim]').forEach(btn => {
+          btn.addEventListener('click', () => jumpToWhatIf(btn.dataset.riskSim));
+        });
       }
 
       allTasks.sort((a, b) => (a.done !== b.done ? (a.done ? 1 : -1) : a.dueHours - b.dueHours));
@@ -798,132 +1603,239 @@
 
       const listEl = document.getElementById('overdueTaskList');
       if (!filteredTasks.length) {
-        listEl.innerHTML = `<div style="padding:26px 16px; text-align:center; color:var(--ink-muted); font-size:13.5px;">Просроченных заданий в этой категории нет.</div>`;
+        listEl.innerHTML = `<div style="padding:26px 16px; text-align:center; color:var(--ink-muted); font-size:13.5px;">Заданий в этой категории нет.</div>`;
       } else {
         listEl.innerHTML = filteredTasks.map(t => {
           let cls = 'sig-ok';
           if (!t.done && t.dueHours < 0) cls = 'sig-crit';
           else if (!t.done && t.dueHours <= 48) cls = 'sig-warn';
           return `
-            <div class="task-item ${t.done ? 'is-done' : ''}" data-cid="${t.cid}" data-tid="${t.id}">
-              <span class="check-box">
+            <button type="button" class="task-item" role="checkbox" aria-checked="${t.done}" data-cid="${escapeHTML(t.cid)}" data-tid="${escapeHTML(t.id)}">
+              <span class="check-box" aria-hidden="true">
                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>
               </span>
-              <div>
-                <div class="task-name" style="font-size:13.5px; font-weight:500; line-height:1.32;">${t.title}</div>
-                <div style="margin-top:4px; display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+              <span style="min-width:0;">
+                <span class="task-name" style="display:block; font-size:13.5px; font-weight:500; line-height:1.32;">${escapeHTML(t.title)}</span>
+                <span style="margin-top:4px; display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
                   ${portalBadgeHTML(t.portal)}
-                  <span class="mono" style="font-size:11.5px; color:var(--ink-muted);">${t.kind} · +${t.points} б.</span>
-                </div>
-              </div>
-              <span class="sig-badge ${cls}">${PolyTrackModel.formatDueLabel(t.dueHours, t.done)}</span>
-            </div>
+                  <span class="mono" style="font-size:11.5px; color:var(--ink-muted);">${escapeHTML(t.kind)} · +${t.points} б.</span>
+                </span>
+              </span>
+              <span class="sig-badge ${cls}">${escapeHTML(PolyTrackModel.formatDueLabel(t.dueHours, t.done))}</span>
+            </button>
           `;
         }).join('');
+
+        listEl.querySelectorAll('.task-item').forEach(btn => {
+          btn.addEventListener('click', () => toggleTaskDone(btn.dataset.cid, btn.dataset.tid));
+        });
       }
 
-      listEl.querySelectorAll('.task-item').forEach(item => {
-        item.addEventListener('click', () => {
-          const c = courses.find(x => x.id === item.dataset.cid);
-          const t = c && c.tasks.find(x => x.id === item.dataset.tid);
-          if (!t) return;
-          t.done = !t.done;
-          haptic('medium');
-          PolyTrackModel.saveCourses(courses);
-          renderMiniApp();
-          showToast(t.done ? 'Долг закрыт — СИД пересчитан!' : 'Возвращено в просрочки');
-        });
-      });
+      syncWhatIfCourses();
     }
 
     document.querySelectorAll('#sidPortalChips .chip').forEach(chip => {
       chip.addEventListener('click', () => {
         haptic('light');
-        document.querySelectorAll('#sidPortalChips .chip').forEach(c => c.classList.remove('is-active'));
-        chip.classList.add('is-active');
         sidPortalFilter = chip.dataset.portal;
+        syncPortalChipsUI();
         renderMiniApp();
+        chip.scrollIntoView({ block: 'nearest', inline: 'nearest' });
       });
     });
 
     document.querySelectorAll('#overdueFilterChips .chip').forEach(chip => {
       chip.addEventListener('click', () => {
         haptic('light');
-        document.querySelectorAll('#overdueFilterChips .chip').forEach(c => c.classList.remove('is-active'));
-        chip.classList.add('is-active');
+        document.querySelectorAll('#overdueFilterChips .chip').forEach(c => {
+          const active = c === chip;
+          c.classList.toggle('is-active', active);
+          c.setAttribute('aria-pressed', String(active));
+        });
         overdueFilter = chip.dataset.of;
         renderMiniApp();
       });
     });
 
+    /* ========================================================================
+       6. RESET CONFIRMATION DIALOG
+       ======================================================================== */
+    const resetDialog = document.getElementById('resetDialog');
     document.getElementById('btnResetApp').addEventListener('click', () => {
+      haptic('light');
+      if (typeof resetDialog.showModal === 'function') {
+        resetDialog.showModal();
+      } else {
+        courses = PolyTrackModel.resetCourses();
+        renderMiniApp();
+        showToast('Демо-профиль 5130901/60005 сброшен');
+      }
+    });
+    document.getElementById('btnResetCancel').addEventListener('click', () => resetDialog.close());
+    document.getElementById('btnResetConfirm').addEventListener('click', () => {
+      resetDialog.close();
       courses = PolyTrackModel.resetCourses();
       haptic('medium');
       renderMiniApp();
       showToast('Демо-профиль 5130901/60005 сброшен');
     });
+    resetDialog.addEventListener('click', (e) => {
+      if (e.target === resetDialog) resetDialog.close();
+    });
 
-    // What-If Calculator
+    /* ========================================================================
+       7. LIVE-SYNCED "WHAT IF?" CALCULATOR
+       ======================================================================== */
     const appWiCourse = document.getElementById('appWiCourse');
-    const as1 = document.getElementById('appS1');
-    const as2 = document.getElementById('appS2');
-    const as3 = document.getElementById('appS3');
+    const sliders = [
+      { el: document.getElementById('appS1'), wrap: document.getElementById('appS1Wrap'), name: document.getElementById('appS1Name'), lbl: document.getElementById('appS1Lbl') },
+      { el: document.getElementById('appS2'), wrap: document.getElementById('appS2Wrap'), name: document.getElementById('appS2Name'), lbl: document.getElementById('appS2Lbl') },
+      { el: document.getElementById('appS3'), wrap: document.getElementById('appS3Wrap'), name: document.getElementById('appS3Name'), lbl: document.getElementById('appS3Lbl') }
+    ];
+    let currentPresets = [];
+
+    function paintSliderTrack(sliderEl) {
+      const min = Number(sliderEl.min || 0);
+      const max = Math.max(1, Number(sliderEl.max || 100));
+      const pct = Math.round(((Number(sliderEl.value) - min) / (max - min)) * 100);
+      sliderEl.style.setProperty('--pct', `${pct}%`);
+    }
+
+    function syncWhatIfCourses(resetSliderPositions = false) {
+      currentPresets = PolyTrackModel.getWhatIfPresets(courses);
+      const emptyEl = document.getElementById('appWiSlidersEmpty');
+      const wrapEl = document.getElementById('appWiSlidersWrap');
+
+      if (!currentPresets.length) {
+        appWiCourse.innerHTML = `<option value="">Все работы по всем дисциплинам сданы</option>`;
+        appWiCourse.disabled = true;
+        emptyEl.hidden = false;
+        wrapEl.style.display = 'none';
+        document.getElementById('appWiScore').textContent = '100';
+        const prog = document.getElementById('appWiProgress');
+        prog.value = 100;
+        prog.className = 'sid-progress is-tall';
+        const badge = document.getElementById('appWiBadge');
+        badge.className = 'sig-badge sig-ok';
+        badge.innerHTML = '<span class="sig-dot"></span>Все закрыто';
+        document.getElementById('appWiHint').textContent = 'Все контрольные точки семестра выполнены.';
+        return;
+      }
+
+      appWiCourse.disabled = false;
+      emptyEl.hidden = true;
+      wrapEl.style.display = 'flex';
+
+      if (!currentPresets.some(p => p.id === selectedWhatIfId)) {
+        selectedWhatIfId = currentPresets[0].id;
+      }
+
+      const prevValue = appWiCourse.value;
+      appWiCourse.innerHTML = currentPresets.map(p =>
+        `<option value="${escapeHTML(p.id)}" ${p.id === selectedWhatIfId ? 'selected' : ''}>${escapeHTML(p.name)} · ${escapeHTML(p.portalLabel)} (СИД: ${p.baseSid})</option>`
+      ).join('');
+
+      const preset = currentPresets.find(p => p.id === selectedWhatIfId) || currentPresets[0];
+      const changedCourse = prevValue !== preset.id || resetSliderPositions;
+
+      sliders.forEach((s, idx) => {
+        const slot = preset.slots[idx];
+        if (!slot) {
+          s.wrap.style.display = 'none';
+          s.el.value = '0';
+          return;
+        }
+        s.wrap.style.display = 'flex';
+        s.name.textContent = slot.title;
+        s.el.max = String(slot.maxPoints);
+        if (changedCourse || Number(s.el.value) > slot.maxPoints) {
+          s.el.value = String(Math.round(slot.maxPoints * 0.85));
+        }
+      });
+
+      updateAppWhatIf();
+    }
 
     function updateAppWhatIf() {
-      const [base, m1, m2, m3] = appWiCourse.value.split('|').map(Number);
-      as1.max = m1; if (Number(as1.value) > m1) as1.value = m1;
-      as2.max = m2; if (Number(as2.value) > m2) as2.value = m2;
-      as3.max = Math.max(1, m3);
-      document.getElementById('appS3Wrap').style.display = m3 > 0 ? 'block' : 'none';
-      if (m3 === 0) as3.value = 0;
-      else if (Number(as3.value) > m3) as3.value = m3;
+      const preset = currentPresets.find(p => p.id === appWiCourse.value) || currentPresets[0];
+      if (!preset) return;
+      selectedWhatIfId = preset.id;
 
-      const v1 = Number(as1.value), v2 = Number(as2.value), v3 = m3 > 0 ? Number(as3.value) : 0;
-      document.getElementById('appS1Lbl').textContent = `${v1} / ${m1}`;
-      document.getElementById('appS2Lbl').textContent = `${v2} / ${m2}`;
-      document.getElementById('appS3Lbl').textContent = `${v3} / ${m3}`;
+      let added = 0;
+      sliders.forEach((s, idx) => {
+        const slot = preset.slots[idx];
+        if (!slot) return;
+        const val = Number(s.el.value);
+        added += val;
+        s.lbl.textContent = `+${val} / ${slot.maxPoints} б.`;
+        s.el.setAttribute('aria-valuetext', `${val} из ${slot.maxPoints} баллов`);
+        paintSliderTrack(s.el);
+      });
 
-      const total = Math.min(100, base + v1 + v2 + v3);
-      document.getElementById('appWiScore').textContent = total;
-      const bar = document.getElementById('appWiBar');
+      const total = Math.min(100, preset.baseSid + added);
+      document.getElementById('appWiScore').textContent = String(total);
+      const prog = document.getElementById('appWiProgress');
       const badge = document.getElementById('appWiBadge');
       const hint = document.getElementById('appWiHint');
-      bar.style.width = `${total}%`;
+      prog.value = total;
+
+      const isExam = preset.controlType === 'Экзамен';
+      const passMin = isExam ? 31 : preset.targetPass;
 
       if (total >= 90) {
-        bar.style.background = 'var(--sig-ok)';
+        prog.className = 'sid-progress is-tall';
         badge.className = 'sig-badge sig-ok';
         badge.innerHTML = '<span class="sig-dot"></span>Автомат «Отл.»';
-        hint.textContent = 'Итоговый СИД позволяет закрыть предмет автоматом на «Отлично».';
-      } else if (total >= 85) {
-        bar.style.background = 'var(--poly-green)';
+        hint.textContent = `База ${preset.baseSid} б. + ${added} б. = ${total}/100. Позволяет закрыть дисциплину автоматом на «Отлично».`;
+      } else if (total >= preset.targetAuto) {
+        prog.className = 'sid-progress is-tall is-poly';
         badge.className = 'sig-badge sig-ok';
         badge.innerHTML = '<span class="sig-dot"></span>Автомат «Хор.»';
-        hint.textContent = `Гарантирован автомат «Хорошо». До «Отлично» остаётся +${90 - total} б.`;
+        hint.textContent = `Гарантирован автомат (${preset.targetAuto}+ б.). До «Отлично» остаётся +${90 - total} б.`;
       } else if (total >= 60) {
-        bar.style.background = 'var(--sig-warn)';
+        prog.className = 'sid-progress is-tall is-poly';
+        badge.className = 'sig-badge sig-ok';
+        badge.innerHTML = `<span class="sig-dot"></span>${isExam ? 'Уверенный допуск' : 'Зачёт набран'}`;
+        hint.textContent = `Порог 60 б. пройден. До автомата (${preset.targetAuto} б.) не хватает +${preset.targetAuto - total} б.`;
+      } else if (total >= passMin) {
+        prog.className = 'sid-progress is-tall is-warn';
         badge.className = 'sig-badge sig-warn';
         badge.innerHTML = '<span class="sig-dot"></span>Допуск к экз.';
-        hint.textContent = `Допуск к зимнему экзамену есть. До автомата (85 б.) не хватает ${85 - total} б.`;
+        hint.textContent = `Допуск к экзамену есть (≥ 31 б., на экзамене можно добрать до +30 б.). До 60 б. в семестре не хватает +${60 - total} б.`;
       } else {
-        bar.style.background = 'var(--sig-crit)';
+        prog.className = 'sid-progress is-tall is-crit';
         badge.className = 'sig-badge sig-crit';
-        badge.innerHTML = '<span class="sig-dot"></span>Недопуск';
-        hint.textContent = `Ниже порога допуска (60 б.) — не хватает минимум ${60 - total} б. по СИД.`;
+        badge.innerHTML = `<span class="sig-dot"></span>${isExam ? 'Недопуск (< 31)' : 'Недопуск'}`;
+        hint.textContent = isExam
+          ? `Недопуск к экзамену: менее 31 б. по СИД (на экзамене можно получить максимум +30 б.). Нужно добрать минимум +${31 - total} б.`
+          : `Ниже порога зачёта (${passMin} б.) — не хватает минимум +${passMin - total} б. по СИД.`;
       }
     }
-    appWiCourse.addEventListener('change', updateAppWhatIf);
-    [as1, as2, as3].forEach(s => s.addEventListener('input', updateAppWhatIf));
-    updateAppWhatIf();
 
-    // Add Task Form
+    appWiCourse.addEventListener('change', () => {
+      selectedWhatIfId = appWiCourse.value;
+      syncWhatIfCourses(true);
+    });
+    sliders.forEach(s => s.el.addEventListener('input', updateAppWhatIf));
+
+    /* ========================================================================
+       8. ADD TASK FORM WITH ACCESSIBLE VALIDATION
+       ======================================================================== */
     document.getElementById('appAddForm').addEventListener('submit', (e) => {
       e.preventDefault();
+      const titleInput = document.getElementById('addTitle');
+      const title = titleInput.value.trim();
+      if (title.length < 2) {
+        titleInput.setCustomValidity('Укажите название задания');
+        titleInput.reportValidity();
+        titleInput.focus();
+        return;
+      }
+      titleInput.setCustomValidity('');
+
       const cid = document.getElementById('addCourse').value;
-      const title = document.getElementById('addTitle').value.trim();
       const due = Number(document.getElementById('addDue').value);
       const sourceType = document.getElementById('addType').value;
-      if (!title) return;
 
       const c = courses.find(x => x.id === cid);
       if (c) {
@@ -940,15 +1852,36 @@
         PolyTrackModel.saveCourses(courses);
       }
 
-      document.getElementById('addTitle').value = '';
+      titleInput.value = '';
       haptic('medium');
+      overdueFilter = due < 0 ? 'overdue' : due <= 48 ? 'urgent' : 'all';
+      document.querySelectorAll('#overdueFilterChips .chip').forEach(ch => {
+        const active = ch.dataset.of === overdueFilter;
+        ch.classList.toggle('is-active', active);
+        ch.setAttribute('aria-pressed', String(active));
+      });
       renderMiniApp();
       switchTab('overdue');
       showToast(sourceType === 'crowd' ? 'Опубликовано для 5130901/60005' : 'Задача добавлена в хаб');
     });
 
+    document.getElementById('addTitle').addEventListener('input', (e) => {
+      e.target.setCustomValidity('');
+    });
+
+    /* ========================================================================
+       9. CROSS-TAB LIVE SYNC WITH index.html
+       ======================================================================== */
+    window.addEventListener('storage', (e) => {
+      if (e.key === PolyTrackModel.STORAGE_KEY) {
+        courses = PolyTrackModel.loadCourses();
+        renderMiniApp();
+      }
+    });
+
     renderSchedule();
     renderMiniApp();
+  })();
   </script>
 </body>
 </html>
